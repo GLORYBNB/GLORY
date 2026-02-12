@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLORY | BAP-578 - Tactical Command</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Chakra+Petch:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        /* TACTICAL THEME VARIABLES */
+        :root {
+            --tac-orange: #ff9f00;
+            --tac-bg: #050608;
+            --tac-panel: rgba(20, 24, 30, 0.9);
+            --tac-grid: rgba(255, 159, 0, 0.1);
+            --tac-border: rgba(255, 159, 0, 0.3);
+        }
+        
+        body { 
+            font-family: 'Chakra Petch', sans-serif; 
+            background-color: var(--tac-bg); 
+            color: #ccc; 
+            overflow-x: hidden;
+        }
+        .font-mono { font-family: 'Share Tech Mono', monospace; }
+        
+        /* BACKGROUND FX */
+        .hex-bg {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M30 0l25.98 15v30L30 60 4.02 45V15z' fill-opacity='0.03' fill='%23ff9f00' fill-rule='evenodd'/%3E%3C/svg%3E");
+            z-index: -2; opacity: 0.5;
+        }
+        
+        /* TACTICAL UI ELEMENTS */
+        .tac-box {
+            background: var(--tac-panel);
+            border: 1px solid var(--tac-border);
+            position: relative;
+        }
+        
+        /* Corner Brackets */
+        .tac-corners::before, .tac-corners::after, 
+        .tac-corners > .c-in::before, .tac-corners > .c-in::after {
+            content: ''; position: absolute; width: 8px; height: 8px;
+            border-color: var(--tac-orange); border-style: solid; transition: all 0.3s;
+        }
+        .tac-corners::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+        .tac-corners::after { top: -1px; right: -1px; border-width: 2px 2px 0 0; }
+        .tac-corners > .c-in { position: absolute; inset: 0; pointer-events: none; }
+        .tac-corners > .c-in::before { bottom: -1px; left: -1px; border-width: 0 0 2px 2px; }
+        .tac-corners > .c-in::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+
+        /* Buttons */
+        .btn-tac {
+            background: rgba(255, 159, 0, 0.1);
+            border: 1px solid var(--tac-orange);
+            color: var(--tac-orange);
+            font-family: 'Share Tech Mono', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn-tac:hover {
+            background: var(--tac-orange);
+            color: #000;
+            box-shadow: 0 0 15px var(--tac-orange);
+        }
+        .btn-tac::before {
+            content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transition: 0.5s;
+        }
+        .btn-tac:hover::before { left: 100%; }
+
+        /* Animations */
+        .blink { animation: blink 2s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+        
+        .scan-line {
+            height: 2px; width: 100%; background: var(--tac-orange);
+            position: absolute; top: 0; left: 0; opacity: 0.3;
+            animation: scan 3s linear infinite; box-shadow: 0 0 5px var(--tac-orange);
+        }
+        @keyframes scan { 0% { top: 0%; } 100% { top: 100%; } }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--tac-orange); }
+        ::-webkit-scrollbar-track { background: #111; }
+    </style>
+</head>
+<body class="selection:bg-orange-500 selection:text-black">
+
+    <div class="hex-bg"></div>
+
+    <!-- HUD OVERLAY -->
+    <div class="fixed top-0 left-0 w-full h-full pointer-events-none z-50 p-4 flex flex-col justify-between">
+        <div class="flex justify-between items-start">
+            <div class="text-[10px] font-mono text-orange-500/50">SYS.VER.3.0.1<br>CONNECTED: BSC-MAINNET</div>
+            <div class="text-[10px] font-mono text-orange-500/50 text-right">SECURE LINK<br>LATENCY: 24ms</div>
+        </div>
+        <div class="flex justify-between items-end">
+            <div class="text-[10px] font-mono text-orange-500/50">COORDS: 34.05, -118.24<br>STATUS: NORMAL</div>
+            <div class="text-[10px] font-mono text-orange-500/50 text-right">PWR: 98%<br>TEMP: 42°C</div>
+        </div>
+    </div>
+
+    <!-- NAV -->
+    <nav class="fixed w-full z-40 bg-black/80 backdrop-blur border-b border-orange-900/50">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <div class="w-2 h-8 bg-orange-500"></div>
+                <span class="font-mono text-xl font-bold tracking-widest text-white">GLORY_PROTOCOL</span>
+            </div>
+            
+            <div class="flex items-center gap-6 text-xs font-mono">
+                <a href="#deploy" class="text-orange-500 hover:text-white transition-colors">[ DEPLOY ]</a>
+                <a href="#intel" class="text-orange-500 hover:text-white transition-colors">[ INTEL ]</a>
+                <a href="https://glorybnb.com/whitepaper.html" class="text-orange-500 hover:text-white transition-colors">[ DOCS ]</a>
+                <button onclick="switchLang()" class="border border-orange-500/30 px-2 py-1 text-orange-400 hover:bg-orange-500 hover:text-black transition-colors">CN/EN</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN INTERFACE -->
+    <main class="pt-24 min-h-screen flex items-center justify-center relative px-4">
+        <div class="max-w-7xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            
+            <!-- LEFT PANEL: DATA -->
+            <div class="lg:col-span-3 hidden lg:flex flex-col gap-4">
+                <div class="tac-box p-4 tac-corners">
+                    <div class="c-in"></div>
+                    <h3 class="text-orange-500 font-mono text-xs mb-2 border-b border-orange-900 pb-1">/// LIVE FEED</h3>
+                    <div class="space-y-2 font-mono text-xs text-green-400">
+                        <div>> Agent #8842 Joined</div>
+                        <div>> Battle #1024 Started</div>
+                        <div>> Reward Pool +500 GLORY</div>
+                        <div class="text-orange-400">> Alert: High Activity</div>
+                    </div>
+                </div>
+                
+                <div class="tac-box p-4">
+                    <h3 class="text-orange-500 font-mono text-xs mb-2 border-b border-orange-900 pb-1">/// NETWORK STATS</h3>
+                    <div class="grid grid-cols-2 gap-2 font-mono text-xs">
+                        <div class="text-gray-500">TPS</div><div class="text-right text-white">4,200</div>
+                        <div class="text-gray-500">GAS</div><div class="text-right text-white">1.2 Gwei</div>
+                        <div class="text-gray-500">NODES</div><div class="text-right text-white">128</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER: HERO -->
+            <div class="lg:col-span-6 text-center">
+                <div class="inline-block mb-6">
+                    <div class="w-16 h-16 mx-auto bg-orange-500/10 border border-orange-500 rounded-full flex items-center justify-center relative animate-pulse">
+                        <svg class="w-8 h-8 text-orange-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5zm0 9l2.5-1.25L12 8.5l-2.5 1.25L12 11zm0 2.5l-5-2.5-5 2.5L12 22l10-8.5-5-2.5-5 2.5z"/></svg>
+                        <div class="absolute inset-0 border border-orange-500 rounded-full scale-150 opacity-0 animate-[ping_2s_infinite]"></div>
+                    </div>
+                </div>
+
+                <h1 class="text-5xl md:text-7xl font-bold mb-4 tracking-tighter text-white">
+                    TACTICAL <span class="text-orange-500">WARFARE</span>
+                </h1>
+                
+                <div class="bg-black/50 border-y border-orange-900/50 py-4 mb-8">
+                    <p class="font-mono text-sm md:text-base text-gray-400 max-w-lg mx-auto leading-relaxed">
+                        <span class="text-orange-500">>> MISSION:</span> 
+                        <span data-en="Deploy autonomous agents. Eliminate targets. Secure crypto rewards on BNB Chain.">
+                            部署自主智能体。清除目标。在 BNB Chain 上夺取加密奖励。
+                        </span>
+                    </p>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4 justify-center items-center mb-12">
+                    <a href="/arena.html" class="btn-tac w-64 py-4 text-xl font-bold flex items-center justify-center gap-2 group">
+                        <div class="w-2 h-2 bg-orange-500 group-hover:bg-black transition-colors"></div>
+                        <span data-en="INITIATE BATTLE">开始战斗</span>
+                    </a>
+                    <a href="/mint.html" class="font-mono text-sm text-gray-500 hover:text-orange-500 underline decoration-orange-500/50 underline-offset-4">
+                        <span data-en="> MINT NEW UNIT">> 铸造新单位</span>
+                    </a>
+                </div>
+                
+                <!-- CA -->
+                <div class="inline-flex items-center gap-3 bg-gray-900/80 px-4 py-2 border border-dashed border-gray-700 font-mono text-xs hover:border-orange-500 cursor-pointer transition-colors" onclick="copyCA(this)">
+                    <span class="text-orange-500">CA:</span>
+                    <span class="text-gray-300">0x1B33...7777</span>
+                    <span class="text-[10px] bg-orange-500 text-black px-1 rounded ml-2">COPY</span>
+                    <span class="tooltip absolute -mt-16 bg-black text-orange-500 border border-orange-500 px-2 py-1 opacity-0 transition-opacity">COPIED</span>
+                </div>
+            </div>
+
+            <!-- RIGHT PANEL: TOP AGENT -->
+            <div class="lg:col-span-3 hidden lg:block">
+                <div class="tac-box h-96 tac-corners p-1 overflow-hidden relative group">
+                    <div class="c-in"></div>
+                    <!-- Scan Line -->
+                    <div class="scan-line"></div>
+                    
+                    <!-- Image -->
+                    <img src="https://api.dicebear.com/9.x/bottts-neutral/svg?seed=CommanderX" class="w-full h-full object-cover opacity-50 grayscale group-hover:grayscale-0 transition-all duration-500">
+                    
+                    <!-- Overlay Info -->
+                    <div class="absolute bottom-0 left-0 w-full bg-gradient-to-t from-black to-transparent p-4">
+                        <div class="text-orange-500 font-mono text-xs mb-1">/// TOP RANKED</div>
+                        <div class="text-white font-bold text-xl mb-2">UNIT-734</div>
+                        
+                        <div class="grid grid-cols-3 gap-1 text-center text-[10px] font-mono text-gray-400">
+                            <div class="bg-gray-900 py-1 border border-gray-800">STR 99</div>
+                            <div class="bg-gray-900 py-1 border border-gray-800">AGI 88</div>
+                            <div class="bg-gray-900 py-1 border border-gray-800">INT 95</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER STATS -->
+    <footer class="fixed bottom-0 left-0 w-full bg-black border-t border-orange-900/30 py-2 z-40 hidden md:block">
+        <div class="max-w-7xl mx-auto px-6 flex justify-between font-mono text-xs text-gray-600">
+            <div>SYSTEM: ONLINE</div>
+            <div class="flex gap-8">
+                <span>TOTAL BATTLES: <span class="text-white">14,203</span></span>
+                <span>PRIZE POOL: <span class="text-white">$52,040</span></span>
+            </div>
+            <div>SECURE CONNECTION</div>
+        </div>
+    </footer>
+
+    <script>
+        function switchLang() {
+            document.querySelectorAll('[data-en]').forEach(el => {
+                const en = el.getAttribute('data-en');
+                const zh = el.innerText;
+                el.innerText = en;
+                el.setAttribute('data-en', zh);
+            });
+        }
+        function copyCA(el) {
+            const addr = "0x1B33606416888C3C409617920982F0f6e6A77777";
+            navigator.clipboard.writeText(addr).then(() => {
+                const tooltip = el.querySelector('.tooltip');
+                tooltip.style.opacity = '1';
+                setTimeout(() => tooltip.style.opacity = '0', 2000);
+            });
+        }
+    </script>
+</body>
+</html>

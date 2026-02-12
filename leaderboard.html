@@ -1,0 +1,794 @@
+<!-- API: https://glorybnb.com/api/* proxied to localhost:9528 -->
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard | Glory Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #F0B90B; --gold-light: #FFD54F; }
+        body { background: #0a0a0f; color: #fff; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+        /* Animated gradient bg */
+        .hero-bg {
+            position: absolute; inset: 0; z-index: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 50% 0%, rgba(120, 80, 255, 0.15) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 80% 20%, rgba(240, 185, 11, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 50% at 20% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 50%);
+        }
+
+        /* Floating orbs */
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+            animation: float 8s ease-in-out infinite;
+        }
+        .orb-1 { width: 300px; height: 300px; background: rgba(120, 80, 255, 0.12); top: 10%; left: 10%; animation-delay: 0s; }
+        .orb-2 { width: 250px; height: 250px; background: rgba(240, 185, 11, 0.08); top: 60%; right: 10%; animation-delay: 3s; }
+        .orb-3 { width: 200px; height: 200px; background: rgba(59, 130, 246, 0.1); bottom: 10%; left: 40%; animation-delay: 5s; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.05); }
+        }
+
+        /* Glass card */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .glass:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Gold gradient text */
+        .text-gold-grad {
+            background: linear-gradient(135deg, #F0B90B 0%, #FFD54F 50%, #F0B90B 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* Shine button */
+        .btn-shine {
+            position: relative; overflow: hidden;
+            background: linear-gradient(135deg, #F0B90B, #e6a800);
+            color: #000;
+        }
+        .btn-shine::after {
+            content: ''; position: absolute; top: -50%; left: -60%; width: 20%; height: 200%;
+            background: rgba(255,255,255,0.3); transform: rotate(30deg);
+            transition: left 0.6s ease;
+        }
+        .btn-shine:hover::after { left: 120%; }
+
+        /* Scroll fade in */
+        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* Stats counter glow */
+        .stat-glow { text-shadow: 0 0 20px rgba(240, 185, 11, 0.3); }
+
+        /* Divider line with glow */
+        .glow-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(240, 185, 11, 0.3), transparent);
+        }
+
+        /* Card hover border gradient */
+        .card-gradient {
+            position: relative; border-radius: 16px; overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        .card-gradient::before {
+            content: ''; position: absolute; inset: 0; border-radius: 16px; padding: 1px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent, rgba(240,185,11,0.2));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+        }
+        .card-gradient:hover { transform: translateY(-6px); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+
+        /* Particle canvas */
+        #particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+
+        /* Leaderboard table */
+        .lb-table { width: 100%; border-collapse: separate; border-spacing: 0; }
+        .lb-table thead th {
+            padding: 14px 16px;
+            text-align: left;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: rgba(255,255,255,0.35);
+            border-bottom: 1px solid rgba(255,255,255,0.06);
+            cursor: pointer;
+            user-select: none;
+            transition: color 0.2s;
+            white-space: nowrap;
+        }
+        .lb-table thead th:hover { color: #F0B90B; }
+        .lb-table thead th.sorted { color: #F0B90B; }
+        .lb-table thead th .sort-arrow { margin-left: 4px; font-size: 10px; }
+        .lb-table tbody tr {
+            transition: background 0.2s;
+        }
+        .lb-table tbody tr:hover {
+            background: rgba(255,255,255,0.04) !important;
+        }
+        .lb-table tbody td {
+            padding: 12px 16px;
+            font-size: 14px;
+            color: rgba(255,255,255,0.7);
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+            white-space: nowrap;
+        }
+        .lb-table tbody tr:nth-child(even) {
+            background: rgba(255,255,255,0.015);
+        }
+        /* Top 3 gold highlight */
+        .lb-table tbody tr.rank-1 { background: rgba(240, 185, 11, 0.08); }
+        .lb-table tbody tr.rank-2 { background: rgba(192, 192, 192, 0.06); }
+        .lb-table tbody tr.rank-3 { background: rgba(205, 127, 50, 0.06); }
+        .lb-table tbody tr.rank-1:hover { background: rgba(240, 185, 11, 0.12) !important; }
+        .lb-table tbody tr.rank-2:hover { background: rgba(192, 192, 192, 0.1) !important; }
+        .lb-table tbody tr.rank-3:hover { background: rgba(205, 127, 50, 0.1) !important; }
+
+        /* Rank badge */
+        .rank-badge {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 32px; height: 32px; border-radius: 8px;
+            font-family: 'Space Grotesk', sans-serif; font-weight: 700; font-size: 14px;
+        }
+        .rank-badge.gold { background: rgba(240, 185, 11, 0.15); color: #F0B90B; }
+        .rank-badge.silver { background: rgba(192, 192, 192, 0.12); color: #c0c0c0; }
+        .rank-badge.bronze { background: rgba(205, 127, 50, 0.12); color: #cd7f32; }
+        .rank-badge.normal { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.4); }
+
+        /* Win rate bar */
+        .winrate-bar { width: 60px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.06); overflow: hidden; display: inline-block; vertical-align: middle; margin-left: 6px; }
+        .winrate-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, #F0B90B, #FFD54F); transition: width 0.5s ease; }
+
+        /* Pulse animation for live stats */
+        @keyframes pulse-gold {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(240, 185, 11, 0.15); }
+            50% { box-shadow: 0 0 0 8px rgba(240, 185, 11, 0); }
+        }
+        .pulse-gold { animation: pulse-gold 2s ease-in-out infinite; }
+
+        /* Search input */
+        .search-input {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 12px;
+            padding: 10px 16px 10px 42px;
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+            width: 100%;
+        }
+        .search-input:focus {
+            border-color: rgba(240, 185, 11, 0.4);
+            background: rgba(255,255,255,0.06);
+        }
+        .search-input::placeholder { color: rgba(255,255,255,0.2); }
+
+        /* Mobile card view */
+        @media (max-width: 768px) {
+            .lb-table-wrap { display: none; }
+            .lb-cards { display: block !important; }
+        }
+        @media (min-width: 769px) {
+            .lb-cards { display: none !important; }
+        }
+
+        /* Countdown ring */
+        .refresh-ring {
+            width: 24px; height: 24px;
+        }
+        .refresh-ring circle {
+            fill: none; stroke-width: 2; stroke-linecap: round;
+        }
+        .refresh-ring .track { stroke: rgba(255,255,255,0.06); }
+        .refresh-ring .progress { stroke: #F0B90B; stroke-dasharray: 62.83; transition: stroke-dashoffset 1s linear; transform: rotate(-90deg); transform-origin: center; }
+
+        /* Mobile hamburger */
+        .mobile-menu { display: none; }
+        .mobile-menu.open { display: flex; }
+    </style>
+</head>
+<body>
+
+    <canvas id="particles"></canvas>
+
+    <!-- NAVBAR -->
+    <nav class="fixed w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="/" class="flex items-center gap-2.5 group">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center font-display font-bold text-black text-sm group-hover:scale-110 transition-transform">G</div>
+                <span class="font-display font-semibold text-lg tracking-tight hidden sm:inline">Glory</span>
+            </a>
+
+            <!-- Nav Links (desktop) -->
+            <div class="hidden md:flex items-center gap-8 text-[13px] text-white/50">
+                <a href="/index.html" class="hover:text-white transition-colors" data-en="Home">首页</a>
+                <a href="/whitepaper.html" class="hover:text-white transition-colors" data-en="Whitepaper">白皮书</a>
+                <a href="/mint.html" class="hover:text-white transition-colors" data-en="Mint">铸造</a>
+                <a href="/arena.html" class="hover:text-white transition-colors" data-en="Arena">竞技场</a>
+                <a href="/leaderboard.html" class="text-yellow-500" data-en="Leaderboard">排行榜</a>
+            </div>
+
+            <!-- Right Side -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="switchLang()" id="lang-btn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[12px] text-white/60 hover:text-white hover:border-white/30 transition-all cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span id="lang-label">EN</span>
+                </button>
+                <!-- Mobile hamburger -->
+                <button onclick="toggleMobileMenu()" class="md:hidden flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 border border-white/10 text-white/60 hover:text-white transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                </button>
+            </div>
+        </div>
+        <!-- Mobile menu -->
+        <div id="mobile-menu" class="mobile-menu flex-col gap-1 px-4 pb-4 md:hidden">
+            <a href="/index.html" class="block py-2 px-3 rounded-lg text-[13px] text-white/50 hover:text-white hover:bg-white/5 transition-all" data-en="Home">首页</a>
+            <a href="/whitepaper.html" class="block py-2 px-3 rounded-lg text-[13px] text-white/50 hover:text-white hover:bg-white/5 transition-all" data-en="Whitepaper">白皮书</a>
+            <a href="/mint.html" class="block py-2 px-3 rounded-lg text-[13px] text-white/50 hover:text-white hover:bg-white/5 transition-all" data-en="Mint">铸造</a>
+            <a href="/arena.html" class="block py-2 px-3 rounded-lg text-[13px] text-white/50 hover:text-white hover:bg-white/5 transition-all" data-en="Arena">竞技场</a>
+            <a href="/leaderboard.html" class="block py-2 px-3 rounded-lg text-[13px] text-yellow-500 bg-yellow-500/5" data-en="Leaderboard">排行榜</a>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <section class="pt-28 sm:pt-32 pb-8 px-4 sm:px-6 relative">
+        <div class="hero-bg"></div>
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+
+        <div class="max-w-6xl mx-auto text-center relative z-10">
+            <div class="reveal inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-[12px] text-white/50 mb-6">
+                <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 text-[10px] font-semibold uppercase">LIVE</span>
+                <span data-en="Real-time arena rankings">实时竞技场排名</span>
+            </div>
+            <h1 class="reveal font-display text-4xl sm:text-5xl md:text-6xl font-bold tracking-tight leading-[1.1] mb-4">
+                <span data-en="Glory">荣耀</span>
+                <span class="text-gold-grad" data-en="Leaderboard">排行榜</span>
+            </h1>
+            <p class="reveal text-white/35 text-base sm:text-lg max-w-xl mx-auto mb-10 leading-relaxed">
+                <span data-en="Track top gladiators, compare win rates, and climb the ranks in the Glory Protocol arena.">追踪顶级角斗士，对比胜率，在 Glory Protocol 竞技场中攀登排名。</span>
+            </p>
+        </div>
+    </section>
+
+    <!-- LIVE STATS -->
+    <section class="px-4 sm:px-6 pb-10 relative z-10">
+        <div class="max-w-6xl mx-auto">
+            <div class="reveal grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Online Players -->
+                <div class="glass rounded-2xl p-6 text-center card-gradient">
+                    <div class="flex items-center justify-center gap-2 mb-3">
+                        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
+                        <span class="text-[12px] text-white/40 uppercase tracking-wider font-display font-semibold" data-en="Online Players">在线玩家</span>
+                    </div>
+                    <div class="font-display text-3xl sm:text-4xl font-bold stat-glow" id="stat-online">--</div>
+                </div>
+                <!-- In Queue -->
+                <div class="glass rounded-2xl p-6 text-center card-gradient">
+                    <div class="flex items-center justify-center gap-2 mb-3">
+                        <span class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+                        <span class="text-[12px] text-white/40 uppercase tracking-wider font-display font-semibold" data-en="In Queue">排队中</span>
+                    </div>
+                    <div class="font-display text-3xl sm:text-4xl font-bold stat-glow" id="stat-queue">--</div>
+                </div>
+                <!-- Total Battles -->
+                <div class="glass rounded-2xl p-6 text-center card-gradient">
+                    <div class="flex items-center justify-center gap-2 mb-3">
+                        <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+                        <span class="text-[12px] text-white/40 uppercase tracking-wider font-display font-semibold" data-en="Total Battles">总战斗数</span>
+                    </div>
+                    <div class="font-display text-3xl sm:text-4xl font-bold stat-glow" id="stat-battles">--</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="glow-line max-w-6xl mx-auto"></div>
+
+    <!-- LEADERBOARD -->
+    <section class="px-4 sm:px-6 py-10 relative z-10">
+        <div class="max-w-6xl mx-auto">
+            <!-- Controls -->
+            <div class="reveal flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
+                <!-- Search -->
+                <div class="relative w-full sm:w-80">
+                    <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input type="text" id="search-input" class="search-input" placeholder="搜索名称或地址..." data-placeholder-en="Search name or address..." data-placeholder-zh="搜索名称或地址...">
+                </div>
+                <!-- Refresh indicator -->
+                <div class="flex items-center gap-3 text-[12px] text-white/30">
+                    <div class="flex items-center gap-2">
+                        <svg class="refresh-ring" viewBox="0 0 24 24">
+                            <circle class="track" cx="12" cy="12" r="10"/>
+                            <circle class="progress" id="refresh-progress" cx="12" cy="12" r="10"/>
+                        </svg>
+                        <span id="refresh-text" data-en="Auto-refresh in 30s">30秒后自动刷新</span>
+                    </div>
+                    <span class="text-white/15">|</span>
+                    <span id="total-count" data-en="0 gladiators">0 位角斗士</span>
+                </div>
+            </div>
+
+            <!-- Table (desktop) -->
+            <div class="reveal glass rounded-2xl overflow-hidden lb-table-wrap">
+                <div class="overflow-x-auto">
+                    <table class="lb-table" id="lb-table">
+                        <thead>
+                            <tr>
+                                <th data-sort="rank" class="sorted" data-en="Rank">排名 <span class="sort-arrow">&#9650;</span></th>
+                                <th data-sort="name" data-en="Name">名称</th>
+                                <th data-sort="address" data-en="Address">地址</th>
+                                <th data-sort="wins" data-en="Wins">胜场</th>
+                                <th data-sort="losses" data-en="Losses">败场</th>
+                                <th data-sort="winRate" data-en="Win Rate">胜率</th>
+                                <th data-sort="bestStreak" data-en="Best Streak">最佳连胜</th>
+                            </tr>
+                        </thead>
+                        <tbody id="lb-body">
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Empty state -->
+                <div id="empty-state" class="hidden py-20 text-center">
+                    <div class="text-5xl mb-4">&#9876;&#65039;</div>
+                    <div class="font-display text-xl font-semibold text-white/30 mb-2" data-en="No data yet">暂无数据</div>
+                    <div class="text-[14px] text-white/15" data-en="Be the first to enter the arena and claim your glory!">成为第一个进入竞技场并夺取荣耀的人!</div>
+                </div>
+            </div>
+
+            <!-- Cards (mobile) -->
+            <div class="lb-cards space-y-3" id="lb-cards" style="display: none;">
+                <!-- Empty state (mobile) -->
+                <div id="empty-state-mobile" class="hidden py-16 text-center">
+                    <div class="text-5xl mb-4">&#9876;&#65039;</div>
+                    <div class="font-display text-xl font-semibold text-white/30 mb-2" data-en="No data yet">暂无数据</div>
+                    <div class="text-[14px] text-white/15" data-en="Be the first to enter the arena and claim your glory!">成为第一个进入竞技场并夺取荣耀的人!</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-white/5 py-12 px-6 relative z-10">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-2.5">
+                <div class="w-6 h-6 rounded-md bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center font-display font-bold text-black text-[10px]">G</div>
+                <span class="font-display text-sm text-white/50">Glory Protocol</span>
+            </div>
+            <div class="flex gap-6 text-[13px] text-white/25">
+                <a href="/whitepaper.html" class="hover:text-white transition-colors" data-en="Docs">文档</a>
+                <a href="https://x.com/GloryProtocol" target="_blank" class="hover:text-white transition-colors">Twitter</a>
+                <a href="#" class="hover:text-white transition-colors">Telegram</a>
+                <a href="https://github.com/GLORYBNB/GLORY" target="_blank" class="hover:text-white transition-colors">GitHub</a>
+            </div>
+            <div class="text-[11px] text-white/15">&copy; 2026 Glory Protocol</div>
+        </div>
+    </footer>
+
+    <script>
+    // ============================================================
+    // Language Toggle
+    // ============================================================
+    let currentLang = 'zh';
+    function switchLang() {
+        currentLang = currentLang === 'zh' ? 'en' : 'zh';
+        document.getElementById('lang-label').innerText = currentLang === 'zh' ? 'EN' : '\u4E2D\u6587';
+        document.querySelectorAll('[data-en]').forEach(function(el) {
+            var en = el.getAttribute('data-en');
+            var zh = el.innerText;
+            el.innerText = en;
+            el.setAttribute('data-en', zh);
+        });
+        // Update search placeholder
+        var searchInput = document.getElementById('search-input');
+        if (currentLang === 'en') {
+            searchInput.placeholder = searchInput.getAttribute('data-placeholder-en');
+        } else {
+            searchInput.placeholder = searchInput.getAttribute('data-placeholder-zh');
+        }
+        // Re-render leaderboard to update bilingual parts
+        renderLeaderboard();
+        updateTotalCount();
+    }
+
+    // ============================================================
+    // Mobile Menu
+    // ============================================================
+    function toggleMobileMenu() {
+        document.getElementById('mobile-menu').classList.toggle('open');
+    }
+
+    // ============================================================
+    // Scroll Reveal
+    // ============================================================
+    var observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(e) { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+    document.querySelectorAll('.reveal').forEach(function(el) { observer.observe(el); });
+
+    // ============================================================
+    // Particle Background
+    // ============================================================
+    (function() {
+        var canvas = document.getElementById('particles');
+        var ctx = canvas.getContext('2d');
+        var w, h, particles = [];
+
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize);
+        resize();
+
+        for (var i = 0; i < 60; i++) {
+            particles.push({
+                x: Math.random() * w, y: Math.random() * h,
+                vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+                r: Math.random() * 1.5 + 0.5, a: Math.random() * 0.3 + 0.05
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            particles.forEach(function(p) {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+                if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(240, 185, 11, ' + p.a + ')'; ctx.fill();
+            });
+            for (var i = 0; i < particles.length; i++) {
+                for (var j = i + 1; j < particles.length; j++) {
+                    var dx = particles[i].x - particles[j].x;
+                    var dy = particles[i].y - particles[j].y;
+                    var dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 150) {
+                        ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = 'rgba(240, 185, 11, ' + (0.03 * (1 - dist / 150)) + ')';
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+    })();
+
+    // ============================================================
+    // WebSocket - Live Stats
+    // ============================================================
+    var wsRetryDelay = 2000;
+    var ws = null;
+
+    function connectWebSocket() {
+        var protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        ws = new WebSocket(protocol + '//glorybnb.com/ws');
+        ws.onopen = function() {
+            ws.send(JSON.stringify({ type: 'get_status' }));
+        };
+        ws.onmessage = function(event) {
+            try {
+                var msg = JSON.parse(event.data);
+                if (msg.type === 'status' || msg.online_players !== undefined) {
+                    animateNumber('stat-online', msg.online_players || msg.onlinePlayers || 0);
+                    animateNumber('stat-queue', msg.in_queue || msg.inQueue || 0);
+                    animateNumber('stat-battles', msg.total_battles || msg.totalBattles || 0);
+                }
+            } catch(e) {}
+        };
+        ws.onclose = function() {
+            setTimeout(connectWebSocket, wsRetryDelay);
+        };
+        ws.onerror = function() {
+            ws.close();
+        };
+    }
+
+    function animateNumber(elementId, target) {
+        var el = document.getElementById(elementId);
+        var current = parseInt(el.innerText) || 0;
+        if (current === target) { el.innerText = target; return; }
+        var step = Math.ceil(Math.abs(target - current) / 20);
+        var dir = target > current ? 1 : -1;
+        function tick() {
+            current += step * dir;
+            if ((dir === 1 && current >= target) || (dir === -1 && current <= target)) {
+                el.innerText = target.toLocaleString();
+                return;
+            }
+            el.innerText = current.toLocaleString();
+            requestAnimationFrame(tick);
+        }
+        tick();
+    }
+
+    // Periodically request status
+    setInterval(function() {
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            ws.send(JSON.stringify({ type: 'get_status' }));
+        }
+    }, 15000);
+
+    connectWebSocket();
+
+    // ============================================================
+    // Leaderboard Data
+    // ============================================================
+    var leaderboardData = [];
+    var currentSort = { field: 'wins', asc: false };
+    var searchQuery = '';
+
+    function fetchLeaderboard() {
+        fetch('https://glorybnb.com/api/leaderboard')
+            .then(function(res) { return res.json(); })
+            .then(function(json) {
+                leaderboardData = (json.data || []).map(function(item, idx) {
+                    return {
+                        rank: idx + 1,
+                        name: item.name || item.gladiatorName || item.gladiator_name || ('Gladiator #' + (idx + 1)),
+                        address: item.address || item.wallet || '',
+                        wins: item.wins || 0,
+                        losses: item.losses || 0,
+                        winRate: item.winRate || item.win_rate || 0,
+                        pvpWins: item.pvpWins || item.pvp_wins || 0,
+                        botWins: item.botWins || item.bot_wins || 0,
+                        bestStreak: item.bestStreak || item.best_streak || 0
+                    };
+                });
+                // Compute winRate if not provided
+                leaderboardData.forEach(function(d) {
+                    var total = d.wins + d.losses;
+                    if (total > 0 && d.winRate === 0) {
+                        d.winRate = Math.round((d.wins / total) * 10000) / 100;
+                    }
+                });
+                sortData();
+                renderLeaderboard();
+                updateTotalCount();
+            })
+            .catch(function(err) {
+                console.error('Failed to fetch leaderboard:', err);
+                renderLeaderboard();
+            });
+    }
+
+    function sortData() {
+        var field = currentSort.field;
+        var asc = currentSort.asc;
+        leaderboardData.sort(function(a, b) {
+            var valA = a[field];
+            var valB = b[field];
+            if (typeof valA === 'string') valA = valA.toLowerCase();
+            if (typeof valB === 'string') valB = valB.toLowerCase();
+            if (valA < valB) return asc ? -1 : 1;
+            if (valA > valB) return asc ? 1 : -1;
+            return 0;
+        });
+        // Re-assign ranks after sorting
+        leaderboardData.forEach(function(d, i) { d.rank = i + 1; });
+    }
+
+    function getFilteredData() {
+        if (!searchQuery) return leaderboardData;
+        var q = searchQuery.toLowerCase();
+        return leaderboardData.filter(function(d) {
+            return d.name.toLowerCase().indexOf(q) !== -1 || d.address.toLowerCase().indexOf(q) !== -1;
+        });
+    }
+
+    function shortenAddress(addr) {
+        if (!addr || addr.length < 12) return addr;
+        return addr.substring(0, 6) + '...' + addr.substring(addr.length - 4);
+    }
+
+    function getTrophyEmoji(rank) {
+        if (rank === 1) return '\uD83E\uDD47';
+        if (rank === 2) return '\uD83E\uDD48';
+        if (rank === 3) return '\uD83E\uDD49';
+        return '';
+    }
+
+    function getRankClass(rank) {
+        if (rank === 1) return 'rank-1';
+        if (rank === 2) return 'rank-2';
+        if (rank === 3) return 'rank-3';
+        return '';
+    }
+
+    function getRankBadgeClass(rank) {
+        if (rank === 1) return 'gold';
+        if (rank === 2) return 'silver';
+        if (rank === 3) return 'bronze';
+        return 'normal';
+    }
+
+    function updateTotalCount() {
+        var el = document.getElementById('total-count');
+        var count = leaderboardData.length;
+        if (currentLang === 'zh') {
+            el.innerText = count + ' \u4F4D\u89D2\u6597\u58EB';
+            el.setAttribute('data-en', count + ' gladiators');
+        } else {
+            el.innerText = count + ' gladiators';
+            el.setAttribute('data-en', count + ' \u4F4D\u89D2\u6597\u58EB');
+        }
+    }
+
+    function renderLeaderboard() {
+        var data = getFilteredData();
+        var tbody = document.getElementById('lb-body');
+        var cardsContainer = document.getElementById('lb-cards');
+        var emptyState = document.getElementById('empty-state');
+        var emptyStateMobile = document.getElementById('empty-state-mobile');
+
+        if (data.length === 0) {
+            tbody.innerHTML = '';
+            emptyState.classList.remove('hidden');
+            emptyStateMobile.classList.remove('hidden');
+            // Clear mobile cards except empty state
+            var existingCards = cardsContainer.querySelectorAll('.lb-card');
+            existingCards.forEach(function(c) { c.remove(); });
+            return;
+        }
+
+        emptyState.classList.add('hidden');
+        emptyStateMobile.classList.add('hidden');
+
+        // Desktop table
+        var html = '';
+        data.forEach(function(d) {
+            var trophy = getTrophyEmoji(d.rank);
+            var rankBadge = '<span class="rank-badge ' + getRankBadgeClass(d.rank) + '">' + (trophy || d.rank) + '</span>';
+            var winRatePercent = d.winRate;
+            var barWidth = Math.min(winRatePercent, 100);
+
+            html += '<tr class="' + getRankClass(d.rank) + '">';
+            html += '<td>' + rankBadge + '</td>';
+            html += '<td class="font-display font-semibold text-white/90">' + escapeHtml(d.name) + '</td>';
+            html += '<td><span class="font-mono text-[13px] text-white/40">' + shortenAddress(d.address) + '</span></td>';
+            html += '<td class="font-display font-semibold text-white/90">' + d.wins + '</td>';
+            html += '<td class="text-white/40">' + d.losses + '</td>';
+            html += '<td><span class="text-white/70">' + winRatePercent.toFixed(1) + '%</span><span class="winrate-bar"><span class="winrate-fill" style="width:' + barWidth + '%"></span></span></td>';
+            html += '<td><span class="text-yellow-500 font-display font-semibold">' + d.bestStreak + '</span></td>';
+            html += '</tr>';
+        });
+        tbody.innerHTML = html;
+
+        // Mobile cards
+        var existingCards = cardsContainer.querySelectorAll('.lb-card');
+        existingCards.forEach(function(c) { c.remove(); });
+
+        data.forEach(function(d) {
+            var trophy = getTrophyEmoji(d.rank);
+            var card = document.createElement('div');
+            card.className = 'lb-card glass rounded-2xl p-4 ' + getRankClass(d.rank);
+
+            var winsLabel = currentLang === 'zh' ? '\u80DC' : 'W';
+            var lossesLabel = currentLang === 'zh' ? '\u8D25' : 'L';
+            var winRateLabel = currentLang === 'zh' ? '\u80DC\u7387' : 'WR';
+            var streakLabel = currentLang === 'zh' ? '\u8FDE\u80DC' : 'Streak';
+
+            card.innerHTML = '<div class="flex items-center justify-between mb-3">' +
+                '<div class="flex items-center gap-3">' +
+                '<span class="rank-badge ' + getRankBadgeClass(d.rank) + '">' + (trophy || d.rank) + '</span>' +
+                '<div>' +
+                '<div class="font-display font-semibold text-white/90 text-[15px]">' + escapeHtml(d.name) + '</div>' +
+                '<div class="font-mono text-[11px] text-white/30">' + shortenAddress(d.address) + '</div>' +
+                '</div></div>' +
+                '<div class="text-right">' +
+                '<div class="font-display font-bold text-lg text-white/90">' + d.wins + '<span class="text-white/30 text-[12px] ml-1">' + winsLabel + '</span></div>' +
+                '</div></div>' +
+                '<div class="grid grid-cols-3 gap-2 text-center text-[12px]">' +
+                '<div class="glass rounded-lg py-2 px-1"><div class="text-white/30 mb-0.5">' + lossesLabel + '</div><div class="text-white/60 font-semibold">' + d.losses + '</div></div>' +
+                '<div class="glass rounded-lg py-2 px-1"><div class="text-white/30 mb-0.5">' + winRateLabel + '</div><div class="text-white/60 font-semibold">' + d.winRate.toFixed(1) + '%</div></div>' +
+                '<div class="glass rounded-lg py-2 px-1"><div class="text-white/30 mb-0.5">' + streakLabel + '</div><div class="text-yellow-500 font-semibold">' + d.bestStreak + '</div></div>' +
+                '</div>' +
+                '<div class="grid grid-cols-2 gap-2 mt-2 text-center text-[12px]">' +
+                '</div>';
+
+            cardsContainer.appendChild(card);
+        });
+    }
+
+    function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
+
+    // ============================================================
+    // Sort Handlers
+    // ============================================================
+    document.querySelectorAll('.lb-table thead th[data-sort]').forEach(function(th) {
+        th.addEventListener('click', function() {
+            var field = this.getAttribute('data-sort');
+            if (currentSort.field === field) {
+                currentSort.asc = !currentSort.asc;
+            } else {
+                currentSort.field = field;
+                currentSort.asc = field === 'name' || field === 'address';
+            }
+            // Update header styles
+            document.querySelectorAll('.lb-table thead th').forEach(function(h) { h.classList.remove('sorted'); });
+            this.classList.add('sorted');
+            // Update arrow
+            document.querySelectorAll('.lb-table thead th .sort-arrow').forEach(function(a) { a.innerHTML = ''; });
+            var arrow = this.querySelector('.sort-arrow');
+            if (arrow) arrow.innerHTML = currentSort.asc ? '&#9650;' : '&#9660;';
+
+            sortData();
+            renderLeaderboard();
+        });
+    });
+
+    // ============================================================
+    // Search
+    // ============================================================
+    document.getElementById('search-input').addEventListener('input', function() {
+        searchQuery = this.value.trim();
+        renderLeaderboard();
+    });
+
+    // ============================================================
+    // Auto-refresh
+    // ============================================================
+    var REFRESH_INTERVAL = 30;
+    var refreshCountdown = REFRESH_INTERVAL;
+    var circumference = 2 * Math.PI * 10; // r=10
+
+    function updateRefreshRing() {
+        var progress = document.getElementById('refresh-progress');
+        var offset = circumference * (1 - refreshCountdown / REFRESH_INTERVAL);
+        progress.style.strokeDashoffset = offset;
+    }
+
+    function updateRefreshText() {
+        var el = document.getElementById('refresh-text');
+        if (currentLang === 'zh') {
+            el.innerText = refreshCountdown + '\u79D2\u540E\u81EA\u52A8\u5237\u65B0';
+            el.setAttribute('data-en', 'Auto-refresh in ' + refreshCountdown + 's');
+        } else {
+            el.innerText = 'Auto-refresh in ' + refreshCountdown + 's';
+            el.setAttribute('data-en', refreshCountdown + '\u79D2\u540E\u81EA\u52A8\u5237\u65B0');
+        }
+    }
+
+    setInterval(function() {
+        refreshCountdown--;
+        if (refreshCountdown <= 0) {
+            refreshCountdown = REFRESH_INTERVAL;
+            fetchLeaderboard();
+        }
+        updateRefreshRing();
+        updateRefreshText();
+    }, 1000);
+
+    updateRefreshRing();
+    updateRefreshText();
+
+    // Initial fetch
+    fetchLeaderboard();
+
+    </script>
+</body>
+</html>

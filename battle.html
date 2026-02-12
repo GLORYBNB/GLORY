@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Hound - Meme Battle Royale</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #050505;
+            color: #00ff41;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        #arena {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background-image: 
+                linear-gradient(rgba(0, 255, 65, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 65, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+        }
+        /* Vignette effect */
+        #arena::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, transparent 40%, #000 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        #safe-zone {
+            position: absolute;
+            border: 2px dashed #00ff41;
+            box-shadow: 
+                0 0 20px rgba(0, 255, 65, 0.1),
+                inset 0 0 20px rgba(0, 255, 65, 0.1);
+            border-radius: 50%;
+            background: rgba(0, 255, 65, 0.02);
+            transition: width 0.1s linear, height 0.1s linear; /* Smoother update */
+            z-index: 2;
+        }
+
+        .fighter {
+            position: absolute;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            transition: width 0.5s, height 0.5s;
+            box-shadow: 0 0 15px rgba(0,0,0,0.5);
+            border: 2px solid rgba(255,255,255,0.8);
+            user-select: none;
+            cursor: pointer;
+            z-index: 10;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #333; /* Fallback */
+        }
+
+        .fighter-name {
+            position: absolute;
+            top: -20px;
+            width: 100%;
+            text-align: center;
+            font-size: 12px;
+            text-shadow: 0 0 2px black;
+            font-weight: bold;
+            color: #fff;
+            pointer-events: none;
+        }
+
+        .stats-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #00ff41;
+            padding: 15px;
+            width: 250px;
+            pointer-events: none;
+            z-index: 20;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.2);
+        }
+        .stats-panel h3 { margin-top: 0; color: #00ff41; border-bottom: 1px dashed #00ff41; padding-bottom: 5px; }
+
+        .log-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            border: 1px solid #ff00c1;
+            padding: 10px;
+            width: 300px;
+            height: 150px;
+            overflow-y: hidden;
+            font-size: 12px;
+            z-index: 20;
+            box-shadow: 0 0 10px rgba(255, 0, 193, 0.2);
+        }
+
+        .hp-bar {
+            position: absolute;
+            bottom: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .hp-val {
+            height: 100%;
+            background: #00ff41;
+            width: 100%;
+        }
+
+        .winner-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            display: none; /* Hidden by default */
+        }
+        .winner-text {
+            font-size: 4em;
+            color: #ffd700;
+            text-shadow: 0 0 20px #ffd700;
+            animation: pulse 1s infinite;
+        }
+        .winner-avatar {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: 5px solid #ffd700;
+            box-shadow: 0 0 50px #ffd700;
+            margin: 20px;
+            background-size: cover;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="winner-modal" id="winner-modal">
+    <div class="winner-text">WINNER!</div>
+    <div class="winner-avatar" id="winner-img"></div>
+    <h2 id="winner-name" style="color:white; font-size:2em;"></h2>
+    <button onclick="location.reload()" style="padding:15px 30px; background:#00ff41; border:none; font-weight:bold; cursor:pointer; margin-top:20px;">PLAY AGAIN</button>
+</div>
+
+<div id="arena">
+    <div class="zone-warning" id="zone-msg">ZONE SHRINKING</div>
+</div>
+
+<div class="stats-panel">
+    <h3>MEME BATTLE LIVE</h3>
+    <div id="leaderboard">Initializing...</div>
+</div>
+
+<div class="log-panel" id="battle-log">
+    > SYSTEM: BATTLE ENGINE START...<br>
+    > WAITING FOR MARKET DATA...
+</div>
+
+<script>
+    // Configuration with Images
+    const TOKENS = [
+        { name: "DOGE", img: "https://cryptologos.cc/logos/dogecoin-doge-logo.png?v=035", price: 0.15, size: 80, vx: 2, vy: 2, hp: 100 },
+        { name: "PEPE", img: "https://cryptologos.cc/logos/pepe-pepe-logo.png?v=035", price: 0.00001, size: 60, vx: -3, vy: 1, hp: 100 },
+        { name: "SHIB", img: "https://cryptologos.cc/logos/shiba-inu-shib-logo.png?v=035", price: 0.00002, size: 70, vx: 1, vy: -2, hp: 100 },
+        { name: "WIF",  img: "https://assets.coingecko.com/coins/images/33566/standard/dogwifhat.jpeg", price: 2.50, size: 65, vx: -2, vy: -2, hp: 100 },
+        { name: "BONK", img: "https://cryptologos.cc/logos/bonk1-bonk-logo.png?v=035", price: 0.00003, size: 55, vx: 3, vy: 1, hp: 100 }
+    ];
+
+    const arena = document.getElementById('arena');
+    const logPanel = document.getElementById('battle-log');
+    const leaderboard = document.getElementById('leaderboard');
+    const zoneMsg = document.getElementById('zone-msg');
+    
+    // Create Safe Zone
+    const safeZone = document.createElement('div');
+    safeZone.id = 'safe-zone';
+    let zoneSize = Math.min(window.innerWidth, window.innerHeight) - 50;
+    safeZone.style.width = zoneSize + 'px';
+    safeZone.style.height = zoneSize + 'px';
+    arena.appendChild(safeZone);
+
+    let fighters = [];
+
+    // Initialize Fighters
+    TOKENS.forEach((t, i) => {
+        const el = document.createElement('div');
+        el.className = 'fighter';
+        el.style.backgroundImage = `url('${t.img}')`;
+        el.style.width = t.size + 'px';
+        el.style.height = t.size + 'px';
+        
+        // Name Tag
+        const nameTag = document.createElement('div');
+        nameTag.className = 'fighter-name';
+        nameTag.textContent = t.name;
+        el.appendChild(nameTag);
+        
+        // HP Bar
+        const hpBar = document.createElement('div');
+        hpBar.className = 'hp-bar';
+        const hpVal = document.createElement('div');
+        hpVal.className = 'hp-val';
+        hpBar.appendChild(hpVal);
+        el.appendChild(hpBar);
+
+        arena.appendChild(el);
+        
+        // Random spawn near center
+        fighters.push({ 
+            ...t, 
+            el, 
+            hpVal, 
+            x: window.innerWidth/2 + (Math.random()-0.5)*300, 
+            y: window.innerHeight/2 + (Math.random()-0.5)*300 
+        });
+    });
+
+    // Game Loop
+    let gameOver = false;
+
+    function update() {
+        if (gameOver) return;
+
+        const alive = fighters.filter(f => f.hp > 0);
+        
+        // CHECK WINNER
+        if (alive.length === 1 && fighters.length > 1) { // Ensure game started
+            declareWinner(alive[0]);
+            return; 
+        }
+        if (alive.length === 0 && fighters.length > 1) {
+            // Draw? Rare case. Reload.
+            location.reload();
+            return;
+        }
+
+        fighters.forEach(f => {
+            if (f.hp <= 0) {
+                if (f.el.style.display !== 'none') {
+                    f.el.style.display = 'none';
+                    log(`> 💀 ${f.name} ELIMINATED!`);
+                }
+                return;
+            }
+
+            // Move
+            f.x += f.vx;
+            f.y += f.vy;
+
+            // Wall Bounce (Browser Edges)
+            if (f.x <= 0) { f.x = 0; f.vx = Math.abs(f.vx); }
+            if (f.x + f.size >= window.innerWidth) { f.x = window.innerWidth - f.size; f.vx = -Math.abs(f.vx); }
+            if (f.y <= 0) { f.y = 0; f.vy = Math.abs(f.vy); }
+            if (f.y + f.size >= window.innerHeight) { f.y = window.innerHeight - f.size; f.vy = -Math.abs(f.vy); }
+
+            // Safe Zone Logic
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            const fcx = f.x + f.size/2;
+            const fcy = f.y + f.size/2;
+            const dx = fcx - cx;
+            const dy = fcy - cy;
+            const distFromCenter = Math.sqrt(dx*dx + dy*dy);
+            const zoneRadius = parseInt(safeZone.style.width) / 2;
+
+            if (distFromCenter > zoneRadius) {
+                // Out of Zone
+                f.hp -= 0.1; // Slow damage
+                f.el.style.borderColor = "red";
+                f.el.style.boxShadow = "0 0 20px red";
+                
+                // Gravity pull to center
+                const dirX = -dx / distFromCenter;
+                const dirY = -dy / distFromCenter;
+                f.vx += dirX * 0.15;
+                f.vy += dirY * 0.15;
+            } else {
+                f.el.style.borderColor = "rgba(255,255,255,0.8)";
+                f.el.style.boxShadow = "0 0 15px rgba(0,0,0,0.5)";
+            }
+            
+            // Limit Speed
+            const maxSpeed = 8;
+            const speed = Math.sqrt(f.vx*f.vx + f.vy*f.vy);
+            if (speed > maxSpeed) {
+                f.vx = (f.vx / speed) * maxSpeed;
+                f.vy = (f.vy / speed) * maxSpeed;
+            }
+
+            // Render
+            f.el.style.left = f.x + 'px';
+            f.el.style.top = f.y + 'px';
+            f.hpVal.style.width = Math.max(0, f.hp) + '%';
+            if (f.hp < 30) f.hpVal.style.backgroundColor = 'red';
+
+            // Collision
+            fighters.forEach(target => {
+                 if (f === target || target.hp <= 0) return;
+                 const dx2 = f.x - target.x;
+                 const dy2 = f.y - target.y;
+                 const dist2 = Math.sqrt(dx2*dx2 + dy2*dy2);
+                 const minDist = (f.size/2 + target.size/2);
+                 
+                 if (dist2 < minDist) {
+                     resolveCollision(f, target, dist2, minDist);
+                 }
+            });
+        });
+        
+        // Shrink Zone (Slower)
+        if (zoneSize > 200) {
+            zoneSize -= 0.05; // Was 0.2, now 4x slower
+            safeZone.style.width = zoneSize + 'px';
+            safeZone.style.height = zoneSize + 'px';
+            
+            if (zoneSize < 400 && zoneMsg.style.display === 'none') {
+                 zoneMsg.style.display = 'block';
+                 setTimeout(() => zoneMsg.style.display = 'none', 3000);
+            }
+        }
+
+        requestAnimationFrame(update);
+    }
+
+    function declareWinner(winner) {
+        gameOver = true;
+        const modal = document.getElementById('winner-modal');
+        const wName = document.getElementById('winner-name');
+        const wImg = document.getElementById('winner-img');
+        
+        wName.textContent = winner.name + " WINS!";
+        wImg.style.backgroundImage = `url('${winner.img}')`;
+        
+        modal.style.display = 'flex';
+        
+        // Celebration Log
+        log(`>>> 🏆 WINNER: ${winner.name} 🏆 <<<`);
+    }
+
+    function resolveCollision(a, b, dist, minDist) {
+        // 1. Push apart
+        const dx = a.x - b.x;
+        const dy = a.y - b.y;
+        // Normalize
+        const nx = dx / dist;
+        const ny = dy / dist;
+        
+        const overlap = minDist - dist;
+        const push = overlap * 0.5; // Split overlap
+        
+        a.x += nx * push;
+        a.y += ny * push;
+        b.x -= nx * push;
+        b.y -= ny * push;
+
+        // 2. Bounce (Elastic)
+        // Swap velocities approximately
+        const tx = a.vx; const ty = a.vy;
+        a.vx = b.vx; a.vy = b.vy;
+        b.vx = tx; b.vy = ty;
+
+        // 3. Damage
+        // Big hits small hard
+        if (a.size > b.size + 10) {
+            b.hp -= 2;
+            log(`> ${a.name} HIT ${b.name}!`);
+        } else if (b.size > a.size + 10) {
+            a.hp -= 2;
+            log(`> ${b.name} HIT ${a.name}!`);
+        } else {
+            // Equal trade
+            a.hp -= 0.5;
+            b.hp -= 0.5;
+        }
+    }
+
+    function log(msg) {
+        const div = document.createElement('div');
+        div.textContent = msg;
+        logPanel.appendChild(div);
+        if (logPanel.children.length > 8) logPanel.removeChild(logPanel.firstChild);
+    }
+
+    // Market Sim
+    setInterval(() => {
+        const active = fighters.filter(f => f.hp > 0);
+        if (active.length === 0) return;
+        
+        const luckyIdx = Math.floor(Math.random() * active.length);
+        const f = active[luckyIdx];
+        
+        const isPump = Math.random() > 0.4;
+        
+        if (isPump) {
+            f.size = Math.min(150, f.size + 5);
+            f.el.style.border = "2px solid #00ff41"; // Pump Green
+            setTimeout(() => f.el.style.border = "", 500);
+        } else {
+            f.size = Math.max(40, f.size - 5);
+            f.el.style.border = "2px solid red"; // Dump Red
+            setTimeout(() => f.el.style.border = "", 500);
+        }
+        
+        f.el.style.width = f.size + 'px';
+        f.el.style.height = f.size + 'px';
+        
+        updateLeaderboard();
+    }, 1500);
+
+    function updateLeaderboard() {
+        const sorted = [...fighters].sort((a, b) => b.hp - a.hp);
+        leaderboard.innerHTML = sorted.map(f => {
+            const status = f.hp <= 0 ? '<span style="color:red">DEAD</span>' : `${Math.floor(f.hp)}%`;
+            return `<div style="display:flex; justify-content:space-between;"><span>${f.name}</span> <span>${status}</span></div>`;
+        }).join('');
+    }
+
+    update();
+    updateLeaderboard();
+
+</script>
+</body>
+</html>

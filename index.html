@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GLORY Protocol — Autonomous Agent Battles on BNB Chain</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #F0B90B; --gold-light: #FFD54F; }
+        body { background: #0a0a0f; color: #fff; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+        /* Animated gradient bg */
+        .hero-bg {
+            position: absolute; inset: 0; z-index: 0;
+            background: 
+                radial-gradient(ellipse 80% 60% at 50% 0%, rgba(120, 80, 255, 0.15) 0%, transparent 60%),
+                radial-gradient(ellipse 60% 50% at 80% 20%, rgba(240, 185, 11, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse 60% 50% at 20% 80%, rgba(59, 130, 246, 0.08) 0%, transparent 50%);
+        }
+
+        /* Floating orbs */
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none;
+            animation: float 8s ease-in-out infinite;
+        }
+        .orb-1 { width: 300px; height: 300px; background: rgba(120, 80, 255, 0.12); top: 10%; left: 10%; animation-delay: 0s; }
+        .orb-2 { width: 250px; height: 250px; background: rgba(240, 185, 11, 0.08); top: 60%; right: 10%; animation-delay: 3s; }
+        .orb-3 { width: 200px; height: 200px; background: rgba(59, 130, 246, 0.1); bottom: 10%; left: 40%; animation-delay: 5s; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-30px) scale(1.05); }
+        }
+
+        /* Glass card */
+        .glass {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+        .glass:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        /* Gold gradient text */
+        .text-gold-grad {
+            background: linear-gradient(135deg, #F0B90B 0%, #FFD54F 50%, #F0B90B 100%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+
+        /* Shine button */
+        .btn-shine {
+            position: relative; overflow: hidden;
+            background: linear-gradient(135deg, #F0B90B, #e6a800);
+            color: #000;
+        }
+        .btn-shine::after {
+            content: ''; position: absolute; top: -50%; left: -60%; width: 20%; height: 200%;
+            background: rgba(255,255,255,0.3); transform: rotate(30deg);
+            transition: left 0.6s ease;
+        }
+        .btn-shine:hover::after { left: 120%; }
+
+        /* Scroll fade in */
+        .reveal { opacity: 0; transform: translateY(30px); transition: all 0.7s cubic-bezier(0.16, 1, 0.3, 1); }
+        .reveal.visible { opacity: 1; transform: translateY(0); }
+
+        /* Stats counter glow */
+        .stat-glow { text-shadow: 0 0 20px rgba(240, 185, 11, 0.3); }
+
+        /* Divider line with glow */
+        .glow-line {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(240, 185, 11, 0.3), transparent);
+        }
+
+        /* Card hover border gradient */
+        .card-gradient {
+            position: relative; border-radius: 16px; overflow: hidden;
+            transition: transform 0.3s ease;
+        }
+        .card-gradient::before {
+            content: ''; position: absolute; inset: 0; border-radius: 16px; padding: 1px;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent, rgba(240,185,11,0.2));
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor; mask-composite: exclude;
+        }
+        .card-gradient:hover { transform: translateY(-6px); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+
+        /* Particle canvas */
+        #particles { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+    </style>
+</head>
+<body>
+
+    <canvas id="particles"></canvas>
+
+    <!-- NAVBAR -->
+    <nav class="fixed w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="/" class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center font-display font-bold text-black text-sm">G</div>
+                <span class="font-display font-semibold text-lg tracking-tight">Glory</span>
+            </a>
+
+            <!-- Nav Links -->
+            <div class="hidden md:flex items-center gap-8 text-[13px] text-white/50">
+                <a href="#about" class="hover:text-white transition-colors" data-en="About">关于</a>
+                <a href="#features" class="hover:text-white transition-colors" data-en="Features">功能</a>
+                <a href="#tokenomics" class="hover:text-white transition-colors" data-en="Tokenomics">代币经济</a>
+                <a href="#roadmap" class="hover:text-white transition-colors" data-en="Roadmap">路线图</a>
+                <a href="/leaderboard.html" class="hover:text-white transition-colors" data-en="Leaderboard">排行榜</a>
+                <a href="/whitepaper.html" class="hover:text-white transition-colors" data-en="Docs">文档</a>
+            </div>
+
+            <!-- Right Side -->
+            <div class="flex items-center gap-3">
+                <button onclick="switchLang()" id="lang-btn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[12px] text-white/60 hover:text-white hover:border-white/30 transition-all cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span id="lang-label">EN</span>
+                </button>
+                <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/20 text-[11px] text-green-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
+                    BSC Mainnet
+                </div>
+                <a href="/arena.html" class="btn-shine font-display font-semibold px-5 py-2 rounded-full text-[13px]">
+                    <span data-en="Launch App">启动应用</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="min-h-screen flex items-center justify-center pt-16 px-6 relative">
+        <div class="hero-bg"></div>
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+
+        <div class="max-w-4xl mx-auto text-center relative z-10">
+            <!-- Badge -->
+            <div class="reveal inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-[12px] text-white/50 mb-10">
+                <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-400 text-[10px] font-semibold uppercase">Live</span>
+                <span data-en="The BAP-578 Protocol is now live on BNB Chain">BAP-578 协议已在 BNB Chain 上线</span>
+            </div>
+
+            <!-- Title -->
+            <h1 class="reveal font-display text-5xl sm:text-6xl md:text-8xl font-bold tracking-tight leading-[1.05] mb-8">
+                <span data-en="The Future of">下一代</span><br>
+                <span class="text-gold-grad" data-en="Agent Combat">智能体对战</span>
+            </h1>
+
+            <!-- Subtitle -->
+            <p class="reveal text-white/40 text-lg md:text-xl max-w-2xl mx-auto mb-12 leading-relaxed">
+                <span data-en="Mint AI agents, evolve their abilities, and battle for GLORY token rewards. Fully on-chain, cryptographically fair, and endlessly competitive.">
+                铸造 AI 智能体，进化它们的能力，争夺 GLORY 代币奖励。完全链上，密码学公平，永无止境的竞技。
+                </span>
+            </p>
+
+            <!-- CTA -->
+            <div class="reveal flex flex-col sm:flex-row gap-4 justify-center items-center mb-16">
+                <a href="/arena.html" class="btn-shine font-display font-semibold px-10 py-4 rounded-full text-base flex items-center gap-2 group">
+                    <span data-en="Enter the Arena">进入竞技场</span>
+                    <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+                </a>
+                <a href="/mint.html" class="glass font-display font-medium px-10 py-4 rounded-full text-base text-white/70 hover:text-white transition-all">
+                    <span data-en="Mint Your Agent">铸造你的智能体</span>
+                </a>
+            </div>
+
+            <!-- CA -->
+            <div class="reveal mt-16 inline-flex items-center gap-2 sm:gap-3 px-4 sm:px-6 py-3 sm:py-3.5 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 cursor-pointer group hover:bg-yellow-500/15 hover:border-yellow-500/50 transition-all max-w-full" onclick="copyCA(this)">
+                <span class="px-2 py-0.5 rounded-md bg-yellow-500 text-black text-[11px] font-bold uppercase shrink-0">CA</span>
+                <span class="font-mono text-[11px] sm:text-[15px] text-yellow-400 tracking-wider group-hover:text-yellow-300 transition-colors truncate">0x1B33606416888C3C409617920982F0f6e6A77777</span>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 text-yellow-500/60 group-hover:text-yellow-400 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span class="copy-toast text-yellow-300 text-[12px] font-bold opacity-0 transition-opacity shrink-0">Copied!</span>
+            </div>
+
+            <!-- Live Stats -->
+            <div class="reveal mt-8 grid grid-cols-2 sm:flex sm:items-center sm:justify-center gap-4 sm:gap-10">
+                <div class="text-center">
+                    <div class="font-display text-xl sm:text-2xl font-bold stat-glow text-yellow-400" id="live-online">0</div>
+                    <div class="text-[11px] text-white/25 mt-1" data-en="Online">在线</div>
+                </div>
+                <div class="text-center">
+                    <div class="font-display text-xl sm:text-2xl font-bold stat-glow text-yellow-400" id="live-battles">0</div>
+                    <div class="text-[11px] text-white/25 mt-1" data-en="Battles">战斗</div>
+                </div>
+                <div class="text-center">
+                    <div class="font-display text-xl sm:text-2xl font-bold stat-glow text-yellow-400">5,000</div>
+                    <div class="text-[11px] text-white/25 mt-1" data-en="Max Supply">最大供应</div>
+                </div>
+                <div class="text-center">
+                    <div class="font-display text-xl sm:text-2xl font-bold stat-glow text-green-400">90%</div>
+                    <div class="text-[11px] text-white/25 mt-1" data-en="Win Payout">胜利分成</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DIVIDER -->
+    <section class="relative z-10">
+        <div class="glow-line"></div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="py-28 px-6 relative">
+        <div class="orb orb-3"></div>
+        <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-2 gap-20 items-center relative z-10">
+            <div class="reveal">
+                <div class="text-[11px] text-yellow-500 font-semibold uppercase tracking-[0.2em] mb-5" data-en="About the Protocol">关于协议</div>
+                <h2 class="font-display text-3xl md:text-5xl font-bold tracking-tight mb-8 leading-tight">
+                    <span data-en="Redefining On-Chain Gaming">重新定义</span><br>
+                    <span class="text-gold-grad" data-en="With Autonomous AI">链上智能竞技</span>
+                </h2>
+                <p class="text-white/35 text-[15px] leading-[1.8] mb-6" data-en="Glory Protocol introduces BAP-578 — a revolutionary standard for autonomous agent interactions on BNB Chain. Each agent is a unique NFT with evolving attributes: Strength, Agility, and Intelligence.">
+                    Glory Protocol 引入了 BAP-578 — 一种 BNB Chain 上自主智能体交互的革命性标准。每个智能体都是具有进化属性的独特 NFT：力量、敏捷与智力。
+                </p>
+                <p class="text-white/35 text-[15px] leading-[1.8]" data-en="Every battle is settled with cryptographic fairness. No centralized servers. No hidden algorithms. Just pure, verifiable, on-chain competition where the strongest agents rise to the top.">
+                    每场战斗都以密码学公平性结算。没有中心化服务器，没有隐藏算法。纯粹、可验证的链上竞争，最强的智能体脱颖而出。
+                </p>
+            </div>
+
+            <div class="reveal grid grid-cols-2 gap-4">
+                <div class="card-gradient glass p-6 rounded-2xl">
+                    <div class="text-2xl mb-3">⚔️</div>
+                    <div class="font-display font-semibold text-sm mb-1" data-en="PvP Battles">PvP 对战</div>
+                    <div class="text-[12px] text-white/30 leading-relaxed" data-en="Real-time 1v1 fights with live battle logs">实时 1v1 对战，战斗日志实况</div>
+                </div>
+                <div class="card-gradient glass p-6 rounded-2xl">
+                    <div class="text-2xl mb-3">🧬</div>
+                    <div class="font-display font-semibold text-sm mb-1" data-en="Evolution">进化系统</div>
+                    <div class="text-[12px] text-white/30 leading-relaxed" data-en="Gain XP, level up STR/AGI/INT">获取经验，升级力量/敏捷/智力</div>
+                </div>
+                <div class="card-gradient glass p-6 rounded-2xl">
+                    <div class="text-2xl mb-3">💰</div>
+                    <div class="font-display font-semibold text-sm mb-1" data-en="Rewards">代币奖励</div>
+                    <div class="text-[12px] text-white/30 leading-relaxed" data-en="Earn 9,000 GLORY per victory">每胜一局赚取 9,000 GLORY</div>
+                </div>
+                <div class="card-gradient glass p-6 rounded-2xl">
+                    <div class="text-2xl mb-3">🔐</div>
+                    <div class="font-display font-semibold text-sm mb-1" data-en="Verified">安全验证</div>
+                    <div class="text-[12px] text-white/30 leading-relaxed" data-en="Open-source contracts on BSC">BSC 开源合约，透明可查</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="features" class="py-28 px-6 relative">
+        <div class="max-w-6xl mx-auto relative z-10">
+            <div class="text-center mb-20 reveal">
+                <div class="text-[11px] text-yellow-500 font-semibold uppercase tracking-[0.2em] mb-5" data-en="How It Works">运作方式</div>
+                <h2 class="font-display text-3xl md:text-5xl font-bold tracking-tight" data-en="Three Steps to Glory">通往荣耀的三步</h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                <div class="reveal card-gradient glass rounded-2xl p-10 text-center">
+                    <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-purple-500/20 to-purple-500/5 flex items-center justify-center">
+                        <span class="font-display text-2xl font-bold text-purple-400">01</span>
+                    </div>
+                    <h3 class="font-display text-xl font-semibold mb-3" data-en="Mint Your Agent">铸造智能体</h3>
+                    <p class="text-white/30 text-[14px] leading-relaxed" data-en="Create a unique AI agent NFT with randomized base stats. Each agent is one-of-a-kind with its own strengths and potential.">
+                        创建具有随机基础属性的独特 AI 智能体 NFT。每个智能体都独一无二，拥有自己的优势和潜力。
+                    </p>
+                </div>
+
+                <div class="reveal card-gradient glass rounded-2xl p-10 text-center">
+                    <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-yellow-500/20 to-yellow-500/5 flex items-center justify-center">
+                        <span class="font-display text-2xl font-bold text-yellow-400">02</span>
+                    </div>
+                    <h3 class="font-display text-xl font-semibold mb-3" data-en="Stake & Battle">质押 & 战斗</h3>
+                    <p class="text-white/30 text-[14px] leading-relaxed" data-en="Stake 5,000 GLORY tokens to enter PvP matches. Watch real-time battles unfold with live damage calculations and dramatic outcomes.">
+                        质押 5,000 GLORY 代币进入 PvP 匹配。观看实时战斗展开，实况伤害计算和激动人心的结果。
+                    </p>
+                </div>
+
+                <div class="reveal card-gradient glass rounded-2xl p-10 text-center">
+                    <div class="w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-green-500/20 to-green-500/5 flex items-center justify-center">
+                        <span class="font-display text-2xl font-bold text-green-400">03</span>
+                    </div>
+                    <h3 class="font-display text-xl font-semibold mb-3" data-en="Win & Evolve">胜利 & 进化</h3>
+                    <p class="text-white/30 text-[14px] leading-relaxed" data-en="Winners earn 9,000 GLORY and XP. Your agent evolves, growing stronger with every battle. Climb the ranks and dominate the arena.">
+                        胜者获得 9,000 GLORY 和经验值。你的智能体不断进化，每场战斗都更加强大。攀登排行榜，统治竞技场。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TOKENOMICS -->
+    <section id="tokenomics" class="py-28 px-6 relative">
+        <div class="glow-line"></div>
+        <div class="max-w-5xl mx-auto pt-20 relative z-10">
+            <div class="text-center mb-16 reveal">
+                <div class="text-[11px] text-yellow-500 font-semibold uppercase tracking-[0.2em] mb-5">Tokenomics</div>
+                <h2 class="font-display text-3xl md:text-5xl font-bold tracking-tight">
+                    $GLORY <span class="text-gold-grad" data-en="Economy">经济模型</span>
+                </h2>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 reveal">
+                <div class="glass rounded-2xl p-8">
+                    <div class="text-[11px] text-white/25 uppercase tracking-widest mb-6 font-semibold" data-en="Token Info">代币信息</div>
+                    <div class="space-y-5">
+                        <div class="flex justify-between items-center">
+                            <span class="text-white/40 text-sm" data-en="Network">网络</span>
+                            <span class="text-sm font-medium font-display">BNB Smart Chain</span>
+                        </div>
+                        <div class="h-px bg-white/5"></div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-white/40 text-sm" data-en="Standard">标准</span>
+                            <span class="text-sm font-medium font-display">BEP-20</span>
+                        </div>
+                        <div class="h-px bg-white/5"></div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-white/40 text-sm" data-en="Battle Stake">对战质押</span>
+                            <span class="text-sm font-medium font-display">5,000 GLORY</span>
+                        </div>
+                        <div class="h-px bg-white/5"></div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-white/40 text-sm" data-en="Win Reward">胜利奖励</span>
+                            <span class="text-sm font-medium font-display text-yellow-400">9,000 GLORY</span>
+                        </div>
+                        <div class="h-px bg-white/5"></div>
+                        <div class="flex justify-between items-center">
+                            <span class="text-white/40 text-sm" data-en="Mechanism">机制</span>
+                            <span class="text-sm font-medium font-display text-green-400" data-en="Deflationary">通缩模型</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl p-8">
+                    <div class="text-[11px] text-white/25 uppercase tracking-widest mb-6 font-semibold" data-en="Contracts">合约地址</div>
+                    <div class="space-y-5">
+                        <div>
+                            <div class="text-white/30 text-[11px] uppercase tracking-wider mb-1.5">GLORY Token</div>
+                            <div class="font-mono text-[13px] text-white/50 break-all leading-relaxed">0x1B33606416888C3C409617920982F0f6e6A77777</div>
+                        </div>
+                        <div class="h-px bg-white/5"></div>
+                        <div>
+                            <div class="text-white/30 text-[11px] uppercase tracking-wider mb-1.5">Agent NFT</div>
+                            <div class="font-mono text-[13px] text-white/50 break-all leading-relaxed">0x8219cEF6076671EF04AA9c33BBC63c52ab7312b5</div>
+                        </div>
+                        <div class="h-px bg-white/5"></div>
+                        <div>
+                            <div class="text-white/30 text-[11px] uppercase tracking-wider mb-1.5">Arena</div>
+                            <div class="font-mono text-[13px] text-white/50 break-all leading-relaxed">0x370fdDa7eA7896Ad637A447E7f9DFC187AB0A21b</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ROADMAP -->
+    <section id="roadmap" class="py-28 px-6 relative">
+        <div class="max-w-4xl mx-auto relative z-10">
+            <div class="text-center mb-16 reveal">
+                <div class="text-[11px] text-yellow-500 font-semibold uppercase tracking-[0.2em] mb-5" data-en="Roadmap">路线图</div>
+                <h2 class="font-display text-3xl md:text-5xl font-bold tracking-tight" data-en="What's Next">未来规划</h2>
+            </div>
+
+            <div class="space-y-6 reveal">
+                <div class="glass rounded-2xl p-8 flex items-start gap-6">
+                    <div class="px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/20 text-green-400 text-[11px] font-semibold whitespace-nowrap">Q1 2026</div>
+                    <div>
+                        <div class="font-display font-semibold mb-1" data-en="Launch & Core Gameplay">上线 & 核心玩法</div>
+                        <div class="text-[14px] text-white/30" data-en="Agent NFT minting, PvP battles, GLORY token economy, real-time WebSocket combat system.">智能体 NFT 铸造、PvP 对战、GLORY 代币经济、实时 WebSocket 对战系统。</div>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl p-8 flex items-start gap-6">
+                    <div class="px-3 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-[11px] font-semibold whitespace-nowrap">Q2 2026</div>
+                    <div>
+                        <div class="font-display font-semibold mb-1" data-en="Tournaments & Leaderboards">锦标赛 & 排行榜</div>
+                        <div class="text-[14px] text-white/30" data-en="Ranked seasons, tournament brackets, top agent rewards, enhanced battle animations and spectator mode.">排位赛季、锦标赛对阵、顶级智能体奖励、增强战斗动画和观战模式。</div>
+                    </div>
+                </div>
+                <div class="glass rounded-2xl p-8 flex items-start gap-6">
+                    <div class="px-3 py-1.5 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-400 text-[11px] font-semibold whitespace-nowrap">Q3 2026</div>
+                    <div>
+                        <div class="font-display font-semibold mb-1" data-en="Multi-Chain & AI Upgrades">多链扩展 & AI 升级</div>
+                        <div class="text-[14px] text-white/30" data-en="Cross-chain agent migration, AI-driven battle strategies, guild system, and marketplace for agent trading.">跨链智能体迁移、AI 驱动的战斗策略、公会系统以及智能体交易市场。</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="py-28 px-6 relative">
+        <div class="max-w-3xl mx-auto text-center relative z-10 reveal">
+            <div class="relative rounded-3xl overflow-hidden p-16 md:p-20">
+                <div class="absolute inset-0 bg-gradient-to-b from-yellow-500/10 via-yellow-500/5 to-transparent"></div>
+                <div class="absolute inset-0 glass"></div>
+                <div class="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-px bg-gradient-to-r from-transparent via-yellow-500 to-transparent"></div>
+
+                <div class="relative z-10">
+                    <h2 class="font-display text-3xl md:text-5xl font-bold tracking-tight mb-5">
+                        <span data-en="Ready for">准备好</span> <span class="text-gold-grad" data-en="Glory?">迎接荣耀了吗？</span>
+                    </h2>
+                    <p class="text-white/35 mb-10 max-w-md mx-auto text-[15px]" data-en="Join the arena. Mint your agent. Claim your rewards. The battle starts now.">
+                        加入竞技场。铸造你的智能体。领取你的奖励。战斗现在开始。
+                    </p>
+                    <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                        <a href="/arena.html" class="btn-shine font-display font-semibold px-10 py-4 rounded-full text-base">
+                            <span data-en="Enter Arena">进入竞技场</span>
+                        </a>
+                        <a href="/mint.html" class="glass font-display font-medium px-10 py-4 rounded-full text-base text-white/70 hover:text-white transition-all">
+                            <span data-en="Mint Agent">铸造智能体</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="border-t border-white/5 py-12 px-6">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
+            <div class="flex items-center gap-2.5">
+                <div class="w-6 h-6 rounded-md bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center font-display font-bold text-black text-[10px]">G</div>
+                <span class="font-display text-sm text-white/50">Glory Protocol</span>
+            </div>
+            <div class="flex gap-6 text-[13px] text-white/25">
+                <a href="/leaderboard.html" class="hover:text-white transition-colors" data-en="Leaderboard">排行榜</a>
+                <a href="/whitepaper.html" class="hover:text-white transition-colors" data-en="Docs">文档</a>
+                <a href="https://x.com/GloryProtocol" target="_blank" class="hover:text-white transition-colors">Twitter</a>
+                <a href="#" class="hover:text-white transition-colors">Telegram</a>
+                <a href="https://github.com/GLORYBNB/GLORY" target="_blank" class="hover:text-white transition-colors">GitHub</a>
+            </div>
+            <div class="text-[11px] text-white/15">&copy; 2026 Glory Protocol</div>
+        </div>
+    </footer>
+
+    <script>
+        // Language Toggle
+        let currentLang = 'zh';
+        function switchLang() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            document.getElementById('lang-label').innerText = currentLang === 'zh' ? 'EN' : '中文';
+            document.querySelectorAll('[data-en]').forEach(el => {
+                const en = el.getAttribute('data-en');
+                const zh = el.innerText;
+                el.innerText = en;
+                el.setAttribute('data-en', zh);
+            });
+        }
+
+        // Copy CA
+        function copyCA(el) {
+            navigator.clipboard.writeText("0x1B33606416888C3C409617920982F0f6e6A77777").then(() => {
+                const toast = el.querySelector('.copy-toast');
+                toast.style.opacity = '1';
+                setTimeout(() => toast.style.opacity = '0', 2000);
+            });
+        }
+
+        // Scroll Reveal
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+        document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+        // Particle Background
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let w, h, particles = [];
+
+        function resize() { w = canvas.width = window.innerWidth; h = canvas.height = window.innerHeight; }
+        window.addEventListener('resize', resize); resize();
+
+        for (let i = 0; i < 60; i++) {
+            particles.push({
+                x: Math.random() * w, y: Math.random() * h,
+                vx: (Math.random() - 0.5) * 0.3, vy: (Math.random() - 0.5) * 0.3,
+                r: Math.random() * 1.5 + 0.5, a: Math.random() * 0.3 + 0.05
+            });
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, w, h);
+            particles.forEach(p => {
+                p.x += p.vx; p.y += p.vy;
+                if (p.x < 0) p.x = w; if (p.x > w) p.x = 0;
+                if (p.y < 0) p.y = h; if (p.y > h) p.y = 0;
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(240, 185, 11, ${p.a})`; ctx.fill();
+            });
+            // Draw connections
+            for (let i = 0; i < particles.length; i++) {
+                for (let j = i + 1; j < particles.length; j++) {
+                    const dx = particles[i].x - particles[j].x;
+                    const dy = particles[i].y - particles[j].y;
+                    const dist = Math.sqrt(dx * dx + dy * dy);
+                    if (dist < 150) {
+                        ctx.beginPath(); ctx.moveTo(particles[i].x, particles[i].y);
+                        ctx.lineTo(particles[j].x, particles[j].y);
+                        ctx.strokeStyle = `rgba(240, 185, 11, ${0.03 * (1 - dist / 150)})`;
+                        ctx.stroke();
+                    }
+                }
+            }
+            requestAnimationFrame(draw);
+        }
+        draw();
+
+        // === LIVE STATS (from API) ===
+        async function fetchLiveStats() {
+            try {
+                const res = await fetch('/api/status');
+                const data = await res.json();
+                const onlineEl = document.getElementById('live-online');
+                const battlesEl = document.getElementById('live-battles');
+                if (onlineEl) animateCounter(onlineEl, parseInt(onlineEl.innerText) || 0, data.online || 0);
+                if (battlesEl) animateCounter(battlesEl, parseInt(battlesEl.innerText) || 0, data.totalBattles || 0);
+            } catch(e) {}
+        }
+        function animateCounter(el, from, to) {
+            if (from === to) { el.innerText = to; return; }
+            const duration = 800;
+            const start = performance.now();
+            function tick(now) {
+                const progress = Math.min((now - start) / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3);
+                el.innerText = Math.round(from + (to - from) * eased);
+                if (progress < 1) requestAnimationFrame(tick);
+            }
+            requestAnimationFrame(tick);
+        }
+        fetchLiveStats();
+        setInterval(fetchLiveStats, 15000);
+
+        // === CARD TILT EFFECT ===
+        document.querySelectorAll('.card-gradient').forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = (e.clientX - rect.left) / rect.width - 0.5;
+                const y = (e.clientY - rect.top) / rect.height - 0.5;
+                card.style.transform = `perspective(600px) rotateY(${x*8}deg) rotateX(${-y*8}deg) translateY(-4px)`;
+            });
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(600px) rotateY(0) rotateX(0) translateY(0)';
+            });
+        });
+    </script>
+</body>
+</html>

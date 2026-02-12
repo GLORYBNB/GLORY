@@ -1,0 +1,20 @@
+# Environment & Secrets
+.env
+.env.*
+
+# Dependencies
+node_modules/
+
+# Data (runtime generated)
+data/
+
+# System files
+.user.ini
+.DS_Store
+*.log
+
+# PM2
+ecosystem.config.js
+
+# Backups
+*.zip

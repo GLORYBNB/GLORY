@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mint Agent | Glory Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { background: #0a0a0f; color: #fff; font-family: 'Inter', sans-serif; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+        .font-display { font-family: 'Space Grotesk', sans-serif; }
+
+        .glass { background: rgba(255,255,255,0.03); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,0.06); }
+        .glass:hover { background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.1); }
+
+        .text-gold-grad { background: linear-gradient(135deg, #F0B90B 0%, #FFD54F 50%, #F0B90B 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* Mint button */
+        .btn-mint { position: relative; overflow: hidden; background: linear-gradient(135deg, #F0B90B, #e6a800); color: #000; transition: all 0.3s; }
+        .btn-mint::after { content:''; position:absolute; top:-50%; left:-60%; width:20%; height:200%; background:rgba(255,255,255,0.3); transform:rotate(30deg); transition:left 0.6s ease; }
+        .btn-mint:hover::after { left:120%; }
+        .btn-mint:hover { transform: scale(1.02); box-shadow: 0 0 30px rgba(240,185,11,0.3); }
+        .btn-mint:disabled { filter: grayscale(0.8); cursor: not-allowed; opacity: 0.5; transform: none !important; box-shadow: none !important; }
+
+        /* Tier progress */
+        .tier-bar { height: 6px; border-radius: 3px; background: rgba(255,255,255,0.05); overflow: hidden; }
+        .tier-fill { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+        .tier-active { border-color: #F0B90B !important; background: rgba(240,185,11,0.05) !important; }
+
+        /* Agent card */
+        .agent-card { transition: all 0.3s; }
+        .agent-card:hover { border-color: rgba(240,185,11,0.3); transform: translateY(-2px); }
+
+        /* Stat bar */
+        .stat-bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,0.05); }
+
+        /* Capsule animation */
+        .capsule { animation: float 4s ease-in-out infinite; }
+        @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* Glow */
+        .glow-gold { box-shadow: 0 0 40px rgba(240,185,11,0.1); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+
+        /* Orb bg */
+        .orb-bg { position: fixed; border-radius: 50%; filter: blur(100px); pointer-events: none; z-index: 0; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <!-- BG Orbs -->
+    <div class="orb-bg w-[400px] h-[400px] bg-purple-500/10 top-[-10%] left-[-5%]"></div>
+    <div class="orb-bg w-[300px] h-[300px] bg-yellow-500/5 bottom-[10%] right-[-5%]"></div>
+
+    <!-- NAVBAR -->
+    <nav class="fixed w-full z-50 bg-black/60 backdrop-blur-xl border-b border-white/5">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between">
+            <!-- Logo + back to home -->
+            <a href="/" class="flex items-center gap-2.5 group">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center font-display font-bold text-black text-sm group-hover:scale-110 transition-transform">G</div>
+                <span class="font-display font-semibold text-lg tracking-tight hidden sm:inline">Glory</span>
+            </a>
+
+            <!-- Nav links -->
+            <div class="hidden md:flex items-center gap-8 text-[13px] text-white/50">
+                <a href="/" class="hover:text-white transition-colors" data-en="Home">首页</a>
+                <a href="/mint.html" class="text-yellow-500" data-en="Mint">铸造</a>
+                <a href="/arena.html" class="hover:text-white transition-colors" data-en="Arena">竞技场</a>
+                <a href="/leaderboard.html" class="hover:text-white transition-colors" data-en="Leaderboard">排行榜</a>
+                <a href="/whitepaper.html" class="hover:text-white transition-colors" data-en="Docs">文档</a>
+            </div>
+
+            <!-- Right -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button onclick="switchLang()" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white/5 border border-white/10 text-[12px] text-white/60 hover:text-white hover:border-white/30 transition-all cursor-pointer">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span id="lang-label">EN</span>
+                </button>
+                <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-green-500/10 border border-green-500/20 text-[11px] text-green-400">
+                    <span class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse"></span>
+                    BSC
+                </div>
+                <button id="btn-connect" onclick="connectWallet()" class="font-display font-semibold px-4 py-2 rounded-full text-[13px] border border-yellow-500/50 text-yellow-500 hover:bg-yellow-500/10 transition-all cursor-pointer">
+                    <span data-en="Connect Wallet">连接钱包</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN -->
+    <main class="relative z-10 pt-24 sm:pt-28 pb-12 px-4 sm:px-6 max-w-7xl mx-auto">
+
+        <!-- Title -->
+        <div class="text-center mb-8 sm:mb-12">
+            <div class="text-[11px] text-yellow-500 font-semibold uppercase tracking-[0.2em] mb-3" data-en="Agent Minting Lab">智能体铸造工坊</div>
+            <h1 class="font-display text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
+                <span data-en="Mint Your">铸造你的</span> <span class="text-gold-grad" data-en="Agent">智能体</span>
+            </h1>
+        </div>
+
+        <div class="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+
+            <!-- LEFT: Mint Panel -->
+            <div class="w-full lg:w-[420px] shrink-0 space-y-5">
+
+                <!-- Preview Card -->
+                <div class="glass rounded-2xl p-6 sm:p-8 text-center glow-gold">
+                    <div class="capsule w-40 h-40 sm:w-48 sm:h-48 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-white/5 to-white/0 border border-white/10 flex items-center justify-center overflow-hidden">
+                        <img id="preview-img" src="https://api.dicebear.com/9.x/bottts-neutral/svg?seed=GloryBot" class="w-32 h-32 sm:w-40 sm:h-40 drop-shadow-[0_0_20px_rgba(240,185,11,0.2)]">
+                    </div>
+                    <div class="text-[11px] text-white/25 uppercase tracking-widest mb-1" data-en="Random Agent Preview">随机智能体预览</div>
+                    <div class="font-display text-xl font-bold text-gold-grad">GEN-1</div>
+                </div>
+
+                <!-- Mint Info -->
+                <div class="glass rounded-2xl p-5 sm:p-6 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <span class="text-white/40 text-sm" data-en="Current Price">当前价格</span>
+                        <span class="font-display font-bold text-yellow-400 text-lg" id="mint-price-display">--</span>
+                    </div>
+                    <div class="h-px bg-white/5"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-white/40 text-sm" data-en="Your Balance">你的余额</span>
+                        <span class="font-display font-medium text-sm" id="user-balance">--</span>
+                    </div>
+                    <div class="h-px bg-white/5"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-white/40 text-sm" data-en="Total Minted">已铸造</span>
+                        <span class="font-display font-medium text-sm" id="supply-count">-- / 5,000</span>
+                    </div>
+                    <div class="h-px bg-white/5"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-white/40 text-sm" data-en="Current Tier">当前阶段</span>
+                        <span class="font-display font-medium text-sm" id="current-tier">--</span>
+                    </div>
+                    <div class="h-px bg-white/5"></div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-white/40 text-sm" data-en="Tier Remaining">本阶段剩余</span>
+                        <span class="font-display font-medium text-sm" id="tier-remaining">--</span>
+                    </div>
+
+                    <!-- Mint Button -->
+                    <button id="btn-mint" class="btn-mint w-full py-3.5 sm:py-4 rounded-xl font-display font-bold text-base sm:text-lg mt-2" disabled>
+                        <span data-en="Mint Agent">铸造智能体</span>
+                    </button>
+                    <div id="mint-status" class="text-center text-[12px] text-white/30 h-5"></div>
+                </div>
+
+                <!-- Tier Pricing Table -->
+                <div class="glass rounded-2xl p-5 sm:p-6">
+                    <div class="text-[11px] text-white/25 uppercase tracking-widest mb-4 font-semibold" data-en="Pricing Tiers">阶梯定价</div>
+                    <div class="space-y-3" id="tier-list">
+                        <div class="tier-item flex items-center gap-3 p-3 rounded-xl border border-white/5 transition-all" data-tier="0">
+                            <div class="px-2 py-0.5 rounded-md bg-green-500/10 text-green-400 text-[10px] font-bold w-12 text-center">T1</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between text-[13px] mb-1">
+                                    <span class="text-white/50">#0 - #999</span>
+                                    <span class="font-display font-semibold text-white">5,000 <span class="text-yellow-500 text-[11px]">GLORY</span></span>
+                                </div>
+                                <div class="tier-bar"><div class="tier-fill bg-green-500" id="tier-bar-0" style="width:0%"></div></div>
+                            </div>
+                        </div>
+                        <div class="tier-item flex items-center gap-3 p-3 rounded-xl border border-white/5 transition-all" data-tier="1">
+                            <div class="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-400 text-[10px] font-bold w-12 text-center">T2</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between text-[13px] mb-1">
+                                    <span class="text-white/50">#1,000 - #1,999</span>
+                                    <span class="font-display font-semibold text-white">10,000 <span class="text-yellow-500 text-[11px]">GLORY</span></span>
+                                </div>
+                                <div class="tier-bar"><div class="tier-fill bg-blue-500" id="tier-bar-1" style="width:0%"></div></div>
+                            </div>
+                        </div>
+                        <div class="tier-item flex items-center gap-3 p-3 rounded-xl border border-white/5 transition-all" data-tier="2">
+                            <div class="px-2 py-0.5 rounded-md bg-purple-500/10 text-purple-400 text-[10px] font-bold w-12 text-center">T3</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between text-[13px] mb-1">
+                                    <span class="text-white/50">#2,000 - #2,999</span>
+                                    <span class="font-display font-semibold text-white">25,000 <span class="text-yellow-500 text-[11px]">GLORY</span></span>
+                                </div>
+                                <div class="tier-bar"><div class="tier-fill bg-purple-500" id="tier-bar-2" style="width:0%"></div></div>
+                            </div>
+                        </div>
+                        <div class="tier-item flex items-center gap-3 p-3 rounded-xl border border-white/5 transition-all" data-tier="3">
+                            <div class="px-2 py-0.5 rounded-md bg-orange-500/10 text-orange-400 text-[10px] font-bold w-12 text-center">T4</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between text-[13px] mb-1">
+                                    <span class="text-white/50">#3,000 - #3,999</span>
+                                    <span class="font-display font-semibold text-white">50,000 <span class="text-yellow-500 text-[11px]">GLORY</span></span>
+                                </div>
+                                <div class="tier-bar"><div class="tier-fill bg-orange-500" id="tier-bar-3" style="width:0%"></div></div>
+                            </div>
+                        </div>
+                        <div class="tier-item flex items-center gap-3 p-3 rounded-xl border border-white/5 transition-all" data-tier="4">
+                            <div class="px-2 py-0.5 rounded-md bg-red-500/10 text-red-400 text-[10px] font-bold w-12 text-center">T5</div>
+                            <div class="flex-1">
+                                <div class="flex justify-between text-[13px] mb-1">
+                                    <span class="text-white/50">#4,000 - #4,999</span>
+                                    <span class="font-display font-semibold text-white">100,000 <span class="text-yellow-500 text-[11px]">GLORY</span></span>
+                                </div>
+                                <div class="tier-bar"><div class="tier-fill bg-red-500" id="tier-bar-4" style="width:0%"></div></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Burn info -->
+                    <div class="mt-4 pt-4 border-t border-white/5 flex justify-between text-[12px] text-white/30">
+                        <span>🔥 70% <span data-en="burned">销毁</span></span>
+                        <span>🏆 30% <span data-en="prize pool">奖池</span></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT: My Agents -->
+            <div class="flex-1 w-full">
+                <div class="glass rounded-2xl overflow-hidden flex flex-col" style="min-height: 500px; max-height: calc(100vh - 160px);">
+                    <!-- Header -->
+                    <div class="flex justify-between items-center p-5 sm:p-6 border-b border-white/5 shrink-0">
+                        <div>
+                            <h2 class="font-display text-lg sm:text-xl font-semibold flex items-center gap-2">
+                                <span data-en="My Agents">我的智能体</span>
+                                <span id="agent-count" class="text-[11px] px-2 py-0.5 rounded-full bg-white/5 text-white/40 font-normal">0</span>
+                            </h2>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="/arena.html" class="text-[12px] px-3 py-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 hover:bg-yellow-500/20 transition-all" data-en="Go to Arena">去竞技场</a>
+                            <button id="btn-scan" onclick="scanAgents()" class="text-[12px] px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-white/50 hover:text-white hover:border-white/20 transition-all cursor-pointer" data-en="Refresh">刷新</button>
+                        </div>
+                    </div>
+
+                    <!-- Agent List -->
+                    <div id="agent-list" class="flex-1 overflow-y-auto p-4 sm:p-5">
+                        <div class="h-full flex flex-col items-center justify-center text-white/20 gap-4 py-16">
+                            <div class="w-16 h-16 rounded-2xl border border-dashed border-white/10 flex items-center justify-center">
+                                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-sm" data-en="No agents found">未找到智能体</p>
+                                <p class="text-[12px] text-white/10 mt-1" data-en="Connect wallet to view your agents">连接钱包查看你的智能体</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="relative z-10 border-t border-white/5 py-8 px-4 sm:px-6 mt-8">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4">
+            <a href="/" class="flex items-center gap-2">
+                <div class="w-5 h-5 rounded bg-gradient-to-br from-yellow-400 to-yellow-600 flex items-center justify-center font-display font-bold text-black text-[8px]">G</div>
+                <span class="font-display text-sm text-white/40">Glory Protocol</span>
+            </a>
+            <div class="flex gap-6 text-[12px] text-white/20">
+                <a href="https://x.com/GloryProtocol" target="_blank" class="hover:text-white transition-colors">Twitter</a>
+                <a href="https://github.com/GLORYBNB/GLORY" target="_blank" class="hover:text-white transition-colors">GitHub</a>
+                <a href="/leaderboard.html" class="hover:text-white transition-colors" data-en="Leaderboard">排行榜</a>
+                <a href="/whitepaper.html" class="hover:text-white transition-colors" data-en="Docs">文档</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+    <script>
+        // ============ CONFIG ============
+        // TODO: Update to V8 contract after deployment
+        const CONTRACT_ADDRESS = "0x8219cEF6076671EF04AA9c33BBC63c52ab7312b5";
+        const GLORY_ADDRESS = "0x1b33606416888c3c409617920982f0f6e6a77777";
+        const MAX_SUPPLY = 5000;
+        const TIER_SIZE = 1000;
+        const TIER_PRICES = [5000, 10000, 25000, 50000, 100000];
+        const TIER_NAMES = ['Tier 1', 'Tier 2', 'Tier 3', 'Tier 4', 'Tier 5'];
+
+        const NFT_ABI = [
+            "function name() view returns (string)",
+            "function mint() external",
+            "function mintPrice() view returns (uint256)",
+            "function totalSupply() view returns (uint256)",
+            "function ownerOf(uint256 tokenId) view returns (address)",
+            "function tokenURI(uint256 tokenId) view returns (string)",
+            "function getStats(uint256 tokenId) view returns (tuple(string name, uint256 strength, uint256 agility, uint256 intelligence, uint256 level, uint256 exp))",
+            "function getCurrentTier() view returns (uint256)",
+            "function currentTierRemaining() view returns (uint256)"
+        ];
+
+        const TOKEN_ABI = [
+            "function approve(address spender, uint256 amount) public returns (bool)",
+            "function allowance(address owner, address spender) public view returns (uint256)",
+            "function balanceOf(address account) public view returns (uint256)"
+        ];
+
+        let provider, signer, nftContract, tokenContract;
+        let currentLang = 'zh';
+        let currentAccount = null;
+        let currentMintPrice = null;
+
+        function getProvider() {
+            if (window.okxwallet) return window.okxwallet;
+            if (window.ethereum) return window.ethereum;
+            return null;
+        }
+
+        // ============ INIT ============
+        window.onload = () => {
+            const wp = getProvider();
+            if (wp) {
+                wp.on && wp.on('accountsChanged', (accounts) => {
+                    if (accounts.length > 0 && currentAccount) handleAccountsChanged(accounts);
+                    else if (accounts.length === 0) disconnectWallet();
+                });
+            }
+            // Preview rotation
+            setInterval(() => {
+                const seeds = ["Alpha","Beta","Omega","Zeta","Delta","Cyber","Neon","Blaze","Storm","Nova"];
+                document.getElementById('preview-img').src = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${seeds[Math.floor(Math.random()*seeds.length)]}`;
+            }, 3000);
+            // Auto-connect if already authorized
+            autoConnect();
+        };
+
+        function handleAccountsChanged(accounts) {
+            currentAccount = accounts[0];
+            connectWallet();
+        }
+
+        async function autoConnect() {
+            const wp = getProvider();
+            if (!wp) return;
+            try {
+                const accounts = await wp.request({ method: 'eth_accounts' });
+                if (accounts && accounts.length > 0) {
+                    currentAccount = accounts[0];
+                    await connectWallet();
+                }
+            } catch(e) {}
+        }
+
+        // ============ WALLET ============
+        async function connectWallet() {
+            const wp = getProvider();
+            if (!wp) return alert(currentLang === 'zh' ? "请安装 MetaMask、OKX 或其他 Web3 钱包！" : "Please install a Web3 wallet!");
+
+            try {
+                if (!currentAccount) {
+                    try {
+                        await wp.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+                    } catch(e) {}
+                    const accounts = await wp.request({ method: 'eth_requestAccounts' });
+                    currentAccount = accounts[0];
+                }
+
+                provider = new ethers.providers.Web3Provider(wp);
+                signer = provider.getSigner();
+
+                // Update button
+                const btn = document.getElementById('btn-connect');
+                btn.innerHTML = `<span class="text-yellow-400">${currentAccount.substring(0,6)}...${currentAccount.substring(38)}</span>`;
+
+                nftContract = new ethers.Contract(CONTRACT_ADDRESS, NFT_ABI, signer);
+                tokenContract = new ethers.Contract(GLORY_ADDRESS, TOKEN_ABI, signer);
+
+                await updateAll();
+                document.getElementById('btn-mint').disabled = false;
+
+            } catch(e) { console.error(e); }
+        }
+
+        function disconnectWallet() {
+            currentAccount = null;
+            document.getElementById('btn-connect').innerHTML = `<span data-en="Connect Wallet">连接钱包</span>`;
+            document.getElementById('user-balance').innerText = '--';
+            document.getElementById('supply-count').innerText = '-- / 5,000';
+            document.getElementById('btn-mint').disabled = true;
+        }
+
+        // ============ DATA ============
+        async function updateAll() {
+            if (!nftContract) return;
+            await Promise.all([updateSupply(), updateBalance(), scanAgents()]);
+        }
+
+        async function updateSupply() {
+            if (!nftContract) return;
+            try {
+                const supply = await nftContract.totalSupply();
+                const s = supply.toNumber();
+                document.getElementById('supply-count').innerText = `${s.toLocaleString()} / ${MAX_SUPPLY.toLocaleString()}`;
+
+                // Calculate tier info
+                const tier = Math.min(Math.floor(s / TIER_SIZE), 4);
+                const tierRemaining = Math.min((tier + 1) * TIER_SIZE - s, TIER_SIZE);
+                const price = TIER_PRICES[tier];
+                currentMintPrice = ethers.utils.parseEther(price.toString());
+
+                document.getElementById('mint-price-display').innerText = `${price.toLocaleString()} GLORY`;
+                document.getElementById('current-tier').innerText = TIER_NAMES[tier];
+                document.getElementById('tier-remaining').innerText = `${tierRemaining.toLocaleString()} / ${TIER_SIZE.toLocaleString()}`;
+
+                // Update tier bars
+                for (let i = 0; i < 5; i++) {
+                    const bar = document.getElementById(`tier-bar-${i}`);
+                    const item = document.querySelector(`.tier-item[data-tier="${i}"]`);
+                    if (i < tier) {
+                        bar.style.width = '100%';
+                        item.classList.remove('tier-active');
+                    } else if (i === tier) {
+                        const progress = ((s - tier * TIER_SIZE) / TIER_SIZE) * 100;
+                        bar.style.width = `${progress}%`;
+                        item.classList.add('tier-active');
+                    } else {
+                        bar.style.width = '0%';
+                        item.classList.remove('tier-active');
+                    }
+                }
+            } catch(e) {
+                console.error("Supply error:", e);
+                // Fallback for V7 contract (no tier functions)
+                try {
+                    currentMintPrice = await nftContract.mintPrice();
+                    const fmt = ethers.utils.formatEther(currentMintPrice);
+                    document.getElementById('mint-price-display').innerText = `${parseInt(fmt).toLocaleString()} GLORY`;
+                } catch(e2) {}
+            }
+        }
+
+        async function updateBalance() {
+            if (!tokenContract || !currentAccount) return;
+            try {
+                const bal = await tokenContract.balanceOf(currentAccount);
+                const val = Math.floor(parseFloat(ethers.utils.formatEther(bal)));
+                document.getElementById('user-balance').innerText = val.toLocaleString() + " GLORY";
+
+                const btn = document.getElementById('btn-mint');
+                if (currentMintPrice && bal.lt(currentMintPrice)) {
+                    btn.disabled = true;
+                    const mintEl = btn.querySelector('[data-en]') || btn;
+                    mintEl.innerText = currentLang === 'zh' ? '余额不足' : 'INSUFFICIENT';
+                } else {
+                    btn.disabled = false;
+                    const mintEl = btn.querySelector('[data-en]') || btn;
+                    mintEl.innerText = currentLang === 'zh' ? '铸造智能体' : 'Mint Agent';
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        // ============ MINT ============
+        document.getElementById('btn-mint').onclick = async () => {
+            if (!nftContract || !currentAccount) return;
+            const btn = document.getElementById('btn-mint');
+            const status = document.getElementById('mint-status');
+
+            try {
+                btn.disabled = true;
+
+                // Check allowance
+                const allowance = await tokenContract.allowance(currentAccount, CONTRACT_ADDRESS);
+                if (allowance.lt(currentMintPrice)) {
+                    btn.querySelector('[data-en]').innerText = currentLang === 'zh' ? '授权中...' : 'Approving...';
+                    status.innerText = currentLang === 'zh' ? '请在钱包中确认授权...' : 'Confirm approval in wallet...';
+                    const maxVal = "115792089237316195423570985008687907853269984665640564039457584007913129639935";
+                    const tx = await tokenContract.approve(CONTRACT_ADDRESS, maxVal);
+                    await tx.wait();
+                }
+
+                // Mint
+                btn.querySelector('[data-en]').innerText = currentLang === 'zh' ? '铸造中...' : 'Minting...';
+                status.innerText = currentLang === 'zh' ? '请在钱包中确认交易...' : 'Confirm transaction in wallet...';
+                const txMint = await nftContract.mint({ gasLimit: 500000 });
+                status.innerText = currentLang === 'zh' ? '交易已发送，等待确认...' : 'Transaction sent, waiting...';
+                await txMint.wait();
+
+                status.innerText = '✅ ' + (currentLang === 'zh' ? '铸造成功！' : 'Mint Successful!');
+                btn.querySelector('[data-en]').innerText = currentLang === 'zh' ? '铸造成功' : 'Success!';
+
+                await updateAll();
+
+                setTimeout(() => {
+                    btn.disabled = false;
+                    btn.querySelector('[data-en]').innerText = currentLang === 'zh' ? '铸造智能体' : 'Mint Agent';
+                    status.innerText = '';
+                }, 3000);
+
+            } catch(e) {
+                console.error(e);
+                let msg = e.reason || e.message || "Unknown error";
+                if (msg.includes("execution reverted")) msg = currentLang === 'zh' ? "交易回退（检查余额/授权）" : "Execution Reverted";
+                status.innerText = '❌ ' + msg.substring(0, 40);
+                btn.disabled = false;
+                btn.querySelector('[data-en]').innerText = currentLang === 'zh' ? '重试' : 'Retry';
+            }
+        };
+
+        // ============ SCAN AGENTS ============
+        async function scanAgents() {
+            if (!nftContract || !currentAccount) return;
+            const list = document.getElementById('agent-list');
+            list.innerHTML = `<div class="h-full flex items-center justify-center text-white/20 py-16"><div class="animate-pulse font-display">${currentLang === 'zh' ? '扫描区块链中...' : 'Scanning blockchain...'}</div></div>`;
+
+            const user = currentAccount.toLowerCase();
+            const cards = [];
+
+            try {
+                const supply = await nftContract.totalSupply();
+                for (let i = 0; i < supply; i++) {
+                    try {
+                        const owner = await nftContract.ownerOf(i);
+                        if (owner.toLowerCase() === user) {
+                            let meta = { name: `Agent #${i}`, image: '' };
+                            let st = { strength:0, agility:0, intelligence:0, level:1 };
+
+                            // Parse URI
+                            try {
+                                const uri = await nftContract.tokenURI(i);
+                                if (uri.startsWith("data:application/json")) {
+                                    let json = uri.includes("base64,") ? atob(uri.split("base64,")[1]) : uri.substring(uri.indexOf(",") + 1);
+                                    const p = JSON.parse(json);
+                                    if (p.name) meta.name = p.name;
+                                    if (p.image) meta.image = p.image;
+                                    if (p.attributes) p.attributes.forEach(a => {
+                                        if (a.trait_type === "Strength") st.strength = parseInt(a.value);
+                                        if (a.trait_type === "Agility") st.agility = parseInt(a.value);
+                                        if (a.trait_type === "Intelligence") st.intelligence = parseInt(a.value);
+                                        if (a.trait_type === "Level") st.level = parseInt(a.value);
+                                    });
+                                }
+                            } catch(e) {}
+
+                            // Fallback stats
+                            if (st.strength === 0) {
+                                try {
+                                    const s = await nftContract.getStats(i);
+                                    st.strength = parseInt(s.strength || s[1]);
+                                    st.agility = parseInt(s.agility || s[2]);
+                                    st.intelligence = parseInt(s.intelligence || s[3]);
+                                    if (!meta.name || meta.name.startsWith("Agent #")) meta.name = s.name || s[0];
+                                } catch(e) {}
+                            }
+
+                            // Always use unique random avatar based on agent name
+                            meta.image = `https://api.dicebear.com/9.x/bottts-neutral/svg?seed=${encodeURIComponent(meta.name)}&backgroundColor=111111`;
+                            cards.push({ id: i, meta, stats: st });
+                        }
+                    } catch(e) {}
+                }
+            } catch(e) { console.error(e); }
+
+            document.getElementById('agent-count').innerText = cards.length;
+
+            if (cards.length > 0) {
+                list.innerHTML = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-3">' + cards.map(c => `
+                    <div class="agent-card glass rounded-xl p-4 flex gap-4 items-center cursor-default">
+                        <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-white/5 border border-white/10 overflow-hidden shrink-0 flex items-center justify-center">
+                            <img src="${c.meta.image}" class="w-12 h-12 sm:w-14 sm:h-14 object-cover">
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center mb-2">
+                                <div class="font-display font-semibold text-sm truncate pr-2">${c.meta.name}</div>
+                                <div class="text-[11px] text-white/20 font-mono shrink-0">#${c.id}</div>
+                            </div>
+                            <div class="space-y-1.5">
+                                <div class="flex items-center gap-2 text-[11px]">
+                                    <span class="w-6 text-red-400 font-mono">STR</span>
+                                    <div class="stat-bar flex-1"><div class="h-full rounded bg-red-500" style="width:${Math.min(100,c.stats.strength*10)}%"></div></div>
+                                    <span class="w-4 text-right text-white/30">${c.stats.strength}</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-[11px]">
+                                    <span class="w-6 text-green-400 font-mono">AGI</span>
+                                    <div class="stat-bar flex-1"><div class="h-full rounded bg-green-500" style="width:${Math.min(100,c.stats.agility*10)}%"></div></div>
+                                    <span class="w-4 text-right text-white/30">${c.stats.agility}</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-[11px]">
+                                    <span class="w-6 text-blue-400 font-mono">INT</span>
+                                    <div class="stat-bar flex-1"><div class="h-full rounded bg-blue-500" style="width:${Math.min(100,c.stats.intelligence*10)}%"></div></div>
+                                    <span class="w-4 text-right text-white/30">${c.stats.intelligence}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('') + '</div>';
+            } else {
+                list.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-white/20 gap-4 py-16">
+                        <div class="w-16 h-16 rounded-2xl border border-dashed border-white/10 flex items-center justify-center text-2xl">0</div>
+                        <div class="text-center">
+                            <p class="text-sm" data-en="No agents yet">暂无智能体</p>
+                            <p class="text-[12px] text-white/10 mt-1" data-en="Mint your first agent above">在上方铸造你的第一个智能体</p>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        // ============ LANGUAGE ============
+        function switchLang() {
+            currentLang = currentLang === 'zh' ? 'en' : 'zh';
+            document.getElementById('lang-label').innerText = currentLang === 'zh' ? 'EN' : '中文';
+            document.querySelectorAll('[data-en]').forEach(el => {
+                const en = el.getAttribute('data-en');
+                const current = el.innerText;
+                el.innerText = en;
+                el.setAttribute('data-en', current);
+            });
+        }
+    </script>
+</body>
+</html>
